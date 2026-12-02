@@ -1,0 +1,57 @@
+import "reflect-metadata";
+import "./core/config/load-env.js";
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+import { RequestMethod, type LoggerService } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import { Logger } from "nestjs-pino";
+import { AppModule } from "./app.module.js";
+import { ProblemDetailsFilter } from "./common/problem-details.filter.js";
+import { AppConfigService } from "./core/config/app-config.service.js";
+
+process.env.SERVICE_NAME = "api";
+
+async function bootstrap(): Promise<void> {
+  const adapter = new FastifyAdapter({
+    trustProxy: true,
+    bodyLimit: 1024 * 1024,
+    requestIdHeader: "x-request-id",
+    genReqId: (request: IncomingMessage) => {
+      const incoming = request.headers["x-request-id"];
+      return typeof incoming === "string" && incoming.length > 0 ? incoming : randomUUID();
+    },
+  });
+
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    bufferLogs: true,
+  });
+
+  const logger = app.get(Logger);
+  const nestLogger = logger as unknown as LoggerService;
+  app.useLogger(nestLogger);
+
+  const config = app.get(AppConfigService);
+
+  app.setGlobalPrefix("api/v1", {
+    exclude: [
+      { path: "healthz", method: RequestMethod.GET },
+      { path: "readyz", method: RequestMethod.GET },
+    ],
+  });
+  app.useGlobalFilters(new ProblemDetailsFilter(nestLogger));
+  app.enableShutdownHooks();
+
+  const server = app.getHttpAdapter().getInstance();
+  server.addHook("onRequest", async (request, reply) => {
+    reply.header("x-request-id", request.id);
+  });
+
+  await app.listen({ port: config.apiPort, host: "0.0.0.0" });
+  logger.log(`API listening on http://localhost:${config.apiPort}`);
+}
+
+bootstrap().catch((error: unknown) => {
+  console.error("API failed to start:", error);
+  process.exitCode = 1;
+});

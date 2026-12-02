@@ -1,0 +1,58 @@
+{
+  "name": "netmekan",
+  "version": "0.0.0",
+  "private": true,
+  "description": "netmekan — an experimental all-in-one community website",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=26.0.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @netmekan/web e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @netmekan/db generate",
+    "db:migrate": "pnpm --filter @netmekan/db migrate",
+    "db:seed": "pnpm --filter @netmekan/db seed",
+    "db:studio": "pnpm --filter @netmekan/db studio",
+    "compose:up": "docker compose -f infra/compose/compose.dev.yml up -d",
+    "compose:down": "docker compose -f infra/compose/compose.dev.yml down",
+    "compose:logs": "docker compose -f infra/compose/compose.dev.yml logs -f",
+    "clean": "turbo run clean && rm -rf node_modules .turbo",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,mdx,yml,yaml,css,html}": [
+      "prettier --write"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.6",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@netmekan/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "netmekan web frontend: Next.js App Router",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint app e2e lib",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests --exclude \"e2e/**\"",
+    "e2e": "playwright test",
+    "clean": "rm -rf .next coverage playwright-report test-results"
+  },
+  "dependencies": {
+    "@netmekan/contracts": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@netmekan/config": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "dotenv": "17.2.3",
+    "eslint": "10.16.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

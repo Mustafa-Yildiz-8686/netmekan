@@ -1,0 +1,102 @@
+# Development data services only. The Node apps run natively (`pnpm dev`)
+# to keep the owner's machine within its RAM budget.
+#
+#   docker compose -f infra/compose/compose.dev.yml up -d
+#
+# Published ports:
+#   postgres 5433 (system Postgres often owns 5432)
+#   valkey   6379
+#   mailpit  1025 SMTP, 8025 web UI
+#   seaweedfs 8333 S3, 9333 master, 8888 filer
+
+name: netmekan-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: netmekan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: netmekan
+      POSTGRES_PASSWORD: netmekan
+      POSTGRES_DB: netmekan
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netmekan -d netmekan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: netmekan-valkey
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkeydata:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: netmekan-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "5000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025/livez"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # SeaweedFS speaks the S3 API. The filer UI is at :8888; the S3 endpoint is
+  # :8333. Production may use a managed bucket instead; this is the dev twin.
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: netmekan-seaweedfs
+    restart: unless-stopped
+    command:
+      - "server"
+      - "-dir=/data"
+      - "-ip=127.0.0.1"
+      - "-ip.bind=0.0.0.0"
+      - "-s3"
+      - "-s3.port=8333"
+      - "-master.port=9333"
+      - "-filer.port=8888"
+      - "-volume.port=18080"
+    ports:
+      - "8333:8333"
+      - "8888:8888"
+      - "9333:9333"
+    volumes:
+      - seaweeddata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  pgdata:
+    name: netmekan-pgdata
+  valkeydata:
+    name: netmekan-valkeydata
+  seaweeddata:
+    name: netmekan-seaweeddata

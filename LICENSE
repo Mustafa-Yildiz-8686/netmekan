@@ -1,0 +1,9 @@
+Copyright (c) 2026 netmekan. All rights reserved.
+
+This repository and its contents are proprietary and confidential. No licence,
+express or implied, is granted to use, copy, modify, distribute, sublicense or
+sell any part of this software without prior written permission from the owner.
+
+This is the default position recorded in docs/plan/13-open-questions.md (Q9).
+It may be replaced by an open-source licence only by an explicit decision of the
+owner, recorded as an ADR.

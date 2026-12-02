@@ -1,0 +1,51 @@
+// netmekan database schema — logical model lives in docs/plan/04-data-model.md.
+// Only tables needed by the current phase are defined; never create all tables up front.
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+  runtime             = "nodejs"
+}
+
+/// Transactional outbox: domain events are committed with the business row and
+/// relayed to queues later. See docs/plan/02-architecture.md §7.
+model OutboxEvent {
+  id            String    @id
+  type          String
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id")
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+
+  @@index([publishedAt])
+  @@map("outbox_events")
+}
+
+/// DB-backed feature flags, cached in Valkey and editable by admins.
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  rollout   Json?
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("feature_flags")
+}
+
+/// Small key/value settings, editable by admins. Not for secrets.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
