@@ -1,50 +1,22 @@
 @import "tailwindcss";
-
-:root {
-  --background: #f4f6f8;
-  --foreground: #101828;
-  --surface: #ffffff;
-  --surface-muted: #f9fafb;
-  --border: #d0d5dd;
-  --muted: #475467;
-  --primary: #0f766e;
-  --primary-contrast: #ffffff;
-  --success: #067647;
-  --warning: #b54708;
-  --danger: #b42318;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1220;
-    --foreground: #e6edf7;
-    --surface: #111b2e;
-    --surface-muted: #162238;
-    --border: #2a3a55;
-    --muted: #a7b4c8;
-    --primary: #2dd4bf;
-    --primary-contrast: #042f2e;
-    --success: #4ade80;
-    --warning: #fbbf24;
-    --danger: #f87171;
-  }
-}
+@import "../../../packages/ui/tokens/modern.css";
+@source "../../../packages/ui/src";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
   --color-surface: var(--surface);
-  --color-surface-muted: var(--surface-muted);
+  --color-surface-2: var(--surface-2);
   --color-border: var(--border);
-  --color-muted: var(--muted);
+  --color-foreground: var(--text);
+  --color-muted: var(--text-muted);
   --color-primary: var(--primary);
   --color-primary-contrast: var(--primary-contrast);
+  --color-accent: var(--accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-danger-contrast: var(--danger-contrast);
+  --color-link: var(--link);
 }
 
 * {
@@ -53,34 +25,43 @@
 
 html {
   color-scheme: light dark;
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--primary);
+  color: var(--link);
   text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
+::selection {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

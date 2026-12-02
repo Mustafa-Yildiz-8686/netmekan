@@ -19,7 +19,7 @@
     "generate": "prisma generate",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "lint": "eslint src prisma",
-    "typecheck": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",

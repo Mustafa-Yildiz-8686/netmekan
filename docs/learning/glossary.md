@@ -60,8 +60,41 @@ lesson.
 | **pnpm**                        | A fast, disk-efficient package manager with strict dependency isolation and workspaces.                                                                                       | `pnpm install`, `pnpm dev`                                    | 00     |
 | **Docker Compose**              | A tool that describes and runs a group of related containers from one YAML file.                                                                                              | `infra/compose/compose.dev.yml`                               | 00     |
 
+## Rendering, design systems and i18n (Phase 1)
+
+| Term                                      | Definition                                                                                               | In netmekan                                                              | Lesson |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------ |
+| **SSR** (server-side rendering)           | Producing HTML on the server for each request.                                                           | Home page renders live health data per request.                          | 01     |
+| **SSG** (static site generation)          | Producing HTML at build time and serving the same file until a rebuild.                                  | Public static pages can be prerendered; 34 pages are generated at build. | 01     |
+| **ISR** (incremental static regeneration) | SSG with background revalidation after a time-to-live.                                                   | Future board/thread lists.                                               | 01     |
+| **CSR** (client-side rendering)           | Building the page in the browser with JavaScript after load.                                             | Future chat/notification panels.                                         | 01     |
+| **Hydration**                             | Attaching React behaviour to server-rendered HTML; the first client render must match the server output. | Theme script prevents a hydration-visible flash.                         | 01     |
+| **React Server Component (RSC)**          | A component that runs only on the server and is not shipped to the browser.                              | `SiteHeader`, `RightRail`, static pages.                                 | 01     |
+| **Client Component**                      | A component marked `"use client"` that can use state, effects and events in the browser.                 | `ThemeSwitcher`, `LocaleSwitcher`, `ToastProvider`.                      | 01     |
+| **Design system**                         | Shared tokens and components that keep a product visually and behaviourally consistent.                  | `packages/ui`.                                                           | 01     |
+| **Design token**                          | A named design value (colour, spacing, radius) exposed as a CSS variable.                                | `--bg`, `--surface`, `--primary`, `--focus-ring`.                        | 01     |
+| **Tailwind CSS**                          | A utility-first CSS framework that generates classes from source scanning and theme variables.           | `apps/web/app/globals.css`, `@source` for the UI package.                | 01     |
+| **Radix UI**                              | Unstyled, accessible React primitives for dialogs, menus, tabs, toasts, etc.                             | `packages/ui/src/components`.                                            | 01     |
+| **WCAG 2.2 AA**                           | Web Content Accessibility Guidelines, level AA: the legal/quality target for the site.                   | Contrast tests, semantic HTML, keyboard focus.                           | 01     |
+| **Accessibility tree**                    | The browser's model of roles, names, states and relationships exposed to assistive technology.           | Inspect in DevTools → Accessibility pane.                                | 01     |
+| **axe**                                   | An automated accessibility testing engine; catches a subset of issues, not all.                          | `@axe-core/playwright` in E2E.                                           | 01     |
+| **i18n**                                  | Internationalisation: designing software so it can support multiple languages and regions.               | `next-intl`, `packages/i18n`.                                            | 01     |
+| **l10n**                                  | Localisation: the actual adaptation of a product for one locale.                                         | Turkish and English message files.                                       | 01     |
+| **Locale**                                | A language plus regional conventions (`tr`, `en`, `tr-TR`).                                              | URL prefix and `<html lang>`.                                            | 01     |
+| **ICU MessageFormat**                     | A message syntax for plurals, selects and interpolation.                                                 | `next-intl` messages.                                                    | 01     |
+| **Turkish I problem**                     | Locale-sensitive casing: `i` → `İ` and `I` → `ı` in Turkish.                                             | `toLocaleUpperCase("tr-TR")` helpers.                                    | 01     |
+| **hreflang**                              | Link metadata telling search engines which URL is the same page in another language.                     | `alternates.languages` in page metadata.                                 | 01     |
+| **Cookie**                                | A small key/value pair stored by the browser and sent back on matching requests.                         | `nm_locale`, `nm_theme`, `nm_mode`.                                      | 01     |
+| **`SameSite`**                            | Cookie attribute controlling whether it is sent on cross-site requests.                                  | Theme and locale cookies use `Lax`.                                      | 01     |
+| **`HttpOnly`**                            | Cookie attribute hiding it from JavaScript.                                                              | Future session cookie `__Host-nm_session`.                               | 01     |
+| **CSP** (Content Security Policy)         | Browser policy restricting which scripts, styles, images, frames and connections may load.               | `proxy.ts`, Report-Only in Phase 1.                                      | 01     |
+| **Nonce**                                 | A random per-request value that authorises specific script tags under CSP.                               | `x-nonce`, theme script, Next scripts.                                   | 01     |
+| **Report-Only**                           | A CSP mode that reports violations without blocking them.                                                | Phase 1 policy; enforcement in Phase 7.                                  | 01     |
+| **Theme flash**                           | A visible wrong-theme frame before JavaScript applies the saved preference.                              | Prevented by the pre-paint script.                                       | 01     |
+| **Progressive enhancement**               | Building a working baseline (HTML) and adding behaviour (JS) in layers.                                  | Content pages work with JavaScript disabled.                             | 01     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF
-(Phase 2), indexes and query plans (Phase 4), pub/sub (Phase 5), CSP (Phase 7),
-TLS certificates and DNS records (Phase 8), and so on.
+in depth (Phase 2), indexes and query plans (Phase 4), pub/sub (Phase 5), CSP
+enforcement (Phase 7), TLS certificates and DNS records (Phase 8), and so on.

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { config as loadEnv } from "dotenv";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // Native development: the single .env lives at the repository root.
 loadEnv({ path: path.resolve(process.cwd(), "../../.env"), quiet: true });
@@ -12,6 +13,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   reactStrictMode: true,
   poweredByHeader: false,
+  transpilePackages: ["@netmekan/ui"],
+  experimental: {
+    globalNotFound: true,
+  },
   async rewrites() {
     // Simulates the production Caddy route /api/* → api:4000 so browser
     // requests are same-origin in development too.
@@ -34,4 +39,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default createNextIntlPlugin("./i18n/request.ts")(nextConfig);

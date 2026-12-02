@@ -1,0 +1,33 @@
+{
+  "name": "@netmekan/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Turkish and English messages, locale helpers and completeness checks",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src/messages"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && cp -r src/messages dist/messages",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx src/check.ts && vitest run",
+    "clean": "rm -rf dist .tsbuildinfo"
+  },
+  "devDependencies": {
+    "@netmekan/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

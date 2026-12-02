@@ -2,7 +2,7 @@
 
 > **net + mekan** ("the place on the net"). An experimental, all-in-one community website: forums, sözlük, chat, news, debates, games, cinema and watch parties, marketplace, learning hub, events, AI bots and more. Its spirit is the 2000s–2010s forum era, rebuilt with modern technology, security and operations.
 
-**Status: Phase 0 (foundations) complete.** The repository now contains a running monorepo: Next.js web, NestJS API/realtime/worker, PostgreSQL, Valkey, Mailpit and SeaweedFS. The full product plan remains in [`docs/plan/`](docs/plan/); the live state is in [`PROGRESS.md`](PROGRESS.md).
+**Status: Phase 1 (shell, design system, i18n) complete; Phase 2 (identity) starting.** The repository contains a running monorepo: Next.js web with Turkish/English routes and theming, NestJS API/realtime/worker, PostgreSQL, Valkey, Mailpit and SeaweedFS. The full product plan remains in [`docs/plan/`](docs/plan/); the live state is in [`PROGRESS.md`](PROGRESS.md).
 
 ## The two goals (in priority order)
 
@@ -39,6 +39,8 @@ pnpm dev                      # web :3000, api :4000, realtime :4001, worker
 | `psql -h localhost -p 5433 -U netmekan` | Database shell (password `netmekan`) |
 
 Quality commands: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`.
+`pnpm test:e2e` runs against a production build; run `pnpm build` first and stop
+`pnpm dev` so the Playwright web server can reuse the production output.
 
 ## How the system is organised
 

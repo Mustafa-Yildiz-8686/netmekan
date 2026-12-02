@@ -21,7 +21,6 @@ interface ResponseLike {
 
 function titleFor(status: number): string {
   // status comes from HttpException, not from user input.
-  // eslint-disable-next-line security/detect-object-injection
   const key = HttpStatus[status];
   if (typeof key !== "string") return "Error";
   return key

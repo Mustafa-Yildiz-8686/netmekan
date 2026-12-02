@@ -32,6 +32,9 @@ export const baseConfig = tseslint.config(
     },
     rules: {
       ...securityRules,
+      // Notorious false positive: flags every typed object lookup, including
+      // `Record<Union, T>[value]` and React children maps.
+      "security/detect-object-injection": "off",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
