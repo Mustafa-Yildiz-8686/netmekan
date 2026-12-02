@@ -2,7 +2,17 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "./generated/prisma/client";
 
 export { PrismaClient } from "./generated/prisma/client";
-export type { Prisma } from "./generated/prisma/client";
+export type {
+  Prisma,
+  AuthToken,
+  AuditLog,
+  EmailDomainBlock,
+  LoginAttempt,
+  Role,
+  Session,
+  User,
+  UserConsent,
+} from "./generated/prisma/client";
 
 /**
  * Project-wide Prisma client. Prisma ORM 7 requires a driver adapter; the

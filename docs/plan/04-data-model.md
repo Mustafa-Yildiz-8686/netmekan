@@ -21,15 +21,15 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | id, public_id, email (citext unique), email_verified_at, username (citext unique), username_normalized, display_name, password_hash (null if passkey-only), birth_date (date), locale, timezone, theme, role_id, status (`active`,`suspended`,`banned`,`deleted`,`pending_deletion`), trust_level (0–4), reputation int, is_bot bool, bot_owner_id, last_seen_at, terms_version_accepted, privacy_version_accepted, created_at | Birth date kept to prove 18+; consider storing only `is_adult_confirmed_at` + year (decide with legal, ⚖️). |
-| `sessions` | id, user_id, token_hash (sha256, unique), created_at, last_used_at, expires_at, idle_expires_at, ip_hash, user_agent_summary, revoked_at, mfa_verified bool | Token never stored raw. |
+| `sessions` | id, user_id, token_hash (sha256, unique), created_at, last_used_at, expires_at, idle_expires_at, idle_seconds, ip_hash, user_agent_summary, revoked_at, mfa_verified bool | Token never stored raw; `idle_seconds` lets sliding expiry know the policy without a second lookup. |
 | `auth_tokens` | id, user_id, type (`email_verify`,`password_reset`,`email_change`,`magic_login`), token_hash, expires_at, used_at, meta jsonb | Single-use. |
 | `mfa_totp` | user_id PK, secret_encrypted, enabled_at, last_used_step | Prevent TOTP replay with last step. |
 | `mfa_recovery_codes` | id, user_id, code_hash, used_at | 10 codes. |
 | `webauthn_credentials` | id, user_id, credential_id (bytea unique), public_key, counter, transports, name, created_at, last_used_at | Passkeys. |
 | `oauth_accounts` (backlog) | provider, provider_user_id, user_id | Google/GitHub login later. |
 | `roles` | id, key (`member`,`moderator`,`admin`,`owner`), name | |
-| `permissions` | key (`post:create`, `user:ban`…) | Seeded from code. |
-| `role_permissions` | role_id, permission_key | |
+| `permissions` | key (`post:create`, `user:ban`…) | Seeded from code; Phase 2 adds `session:read/revoke`, `user:*`, `admin:access`. |
+| `role_permissions` | role_id, permission_key | Composite primary key; cached in Valkey by `PolicyService`. |
 | `scoped_roles` | user_id, scope_type (`board`,`group`,`room`), scope_id, role (`moderator`,`owner`) | Board moderators etc. |
 | `login_attempts` | id, user_id null, identifier_hash, ip_hash, success, reason, at | Brute-force detection, security page "recent activity". |
 | `user_consents` | user_id, kind (`terms`,`privacy`,`newsletter`,`dating_special_data`), version, granted_at, withdrawn_at, ip_hash | KVKK evidence. |
@@ -92,7 +92,7 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 | `user_sanctions` | id, user_id, kind (`warning`,`mute`,`suspension`,`ban`), scope, points, starts_at, ends_at, reason, mod_action_id |
 | `word_filters` | id, pattern, match_type (`word`,`regex`), action (`block`,`flag`,`replace`), replacement, scope |
 | `ip_bans` | cidr, reason, expires_at |
-| `email_domain_blocks` | domain, reason |
+| `email_domain_blocks` | domain (PK), reason | Phase 2 seeds common disposable providers. |
 | `legal_requests` | id, kind (`5651_takedown`,`court_order`,`kvkk_request`,`copyright`), requester, received_at, deadline_at, target_refs jsonb, status, response_notes, handled_by | ⚖️ Evidence for compliance. |
 | `audit_log` | id, actor_id, actor_type, action, target_type, target_id, before jsonb, after jsonb, ip_hash, request_id, created_at | Append-only (no UPDATE/DELETE grants for app role). |
 | `feature_flags` | key, enabled, rollout jsonb (roles, percentage, user list), updated_by, updated_at |

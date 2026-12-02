@@ -176,26 +176,110 @@ accessibility score: **1.00 (100)** on `/tr`. `pnpm lint`, `pnpm typecheck`,
 11. `curl -I http://localhost:3000/tr` and find `content-security-policy-report-only`,
     `x-content-type-options`, `referrer-policy`, `permissions-policy`.
 12. Run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
-13. Stop the dev server, keep the API running, run `pnpm test:e2e` (it starts the
-    production build) and confirm all 10 tests pass.
+13. Stop the dev server, keep the data services running, run `pnpm test:e2e`
+    (Playwright starts the API and production web build) and confirm all tests
+    pass.
 
 ## Phase 2 tasks
 
-- [ ] Read `features/01-identity-accounts.md` and copy its acceptance list here
-- [ ] Data model: users, sessions, auth tokens, roles, permissions, login
-      attempts, consents
-- [ ] Registration with 18+ gate, terms/privacy consent, Turnstile test keys,
-      honeypot, disposable email blocklist
-- [ ] Login, logout, session cookies (`__Host-nm_session`), rotation, revocation
-- [ ] CSRF token + Origin/Sec-Fetch-Site checks
-- [ ] Valkey rate limiter
-- [ ] Email verification + password reset via Mailpit
-- [ ] PolicyService + RBAC + permission decorator + route meta-test
-- [ ] Audit log writer
-- [ ] Account security page (sessions; 2FA next)
-- [ ] Seed owner admin account (credentials printed once)
-- [ ] 2FA (TOTP) and passkeys (2b) — may follow
-- [ ] Lesson 02, glossary, report
+- [x] Read `features/01-identity-accounts.md`
+- [x] Data model: users, sessions, auth tokens, roles, permissions, login
+      attempts, consents, audit log, blocked email domains
+- [x] Registration with 18+ gate, terms/privacy consent, Turnstile test keys,
+      honeypot, disposable email blocklist, neutral existing-email response
+- [x] Login, logout, session cookies (`__Host-nm_session`), rotation, revocation
+- [x] CSRF token + Origin/Sec-Fetch-Site checks
+- [x] Valkey sliding-window rate limiter + login failure counter
+- [x] Email verification + password reset via Mailpit/Nodemailer
+- [x] PolicyService + RBAC + permission decorator + route meta-test
+- [x] Audit log writer
+- [x] Session security page (`/me/sessions`) with revoke current/others
+- [x] Seed owner account (credentials printed once)
+- [x] Auth pages in Turkish/English: login, register, verify, forgot, reset,
+      check-email
+- [ ] TOTP 2FA + recovery codes
+- [ ] Passkeys (2b)
+- [ ] Email/username/password change flows, new-device login email, HIBP
+- [ ] Data export and account deletion (30-day grace)
+- [ ] Contact form enabled (captcha + mail + DB)
+- [ ] Real Turnstile widget + CAPTCHA UI after failed logins
+- [ ] Full authz matrix / security test suite; ZAP baseline
+- [ ] Lesson 02, glossary, phase report
+
+## Phase 2 checkpoint (not the Phase Gate)
+
+**What is built.**
+
+- Identity schema and migrations: users, sessions, auth tokens, roles,
+  permissions, role-permissions, login attempts, consents, audit log, email
+  domain blocks.
+- Argon2id passwords; 18+ birth-date check; terms/privacy consent rows;
+  disposable email blocklist; honeypot; time heuristic; Turnstile server
+  verification with a development-only bypass.
+- Registration returns the same neutral response for a new or existing email;
+  existing accounts receive an "account exists" email.
+- Email verification (single-use hashed token, 24 h) and password reset (single
+  use, 30 min) via Mailpit; reset revokes every session and auto-logs-in.
+- Login with email or username, optional remember-me, session fixation
+  rotation, session list/revoke, login failure counters and rate limits.
+- `__Host-nm_session` (Secure, HttpOnly, SameSite=Lax, Path=/) and
+  `__Host-nm_csrf` (not HttpOnly) cookies; CSRF header + cookie + HMAC +
+  Origin/`Sec-Fetch-Site` checks.
+- Global `AuthGuard`/`CsrfGuard`; `@Public`/`@RequirePermission`; route metadata
+  test; audit rows with hashed IPs.
+- Seed: 4 roles, 10 permissions, 12 blocked email domains, owner account
+  (password printed once, never stored in docs).
+- Frontend auth pages and header session status, responsive and bilingual.
+
+**Deviations from the full plan.** Registration does not create a session; the
+user verifies email and then logs in. This is simpler and avoids returning
+different response shapes for existing emails. Email sending is synchronous
+until the Phase 5 queue. TOTP/passkeys/account lifecycle are deferred.
+
+**Known issues.**
+
+- S2: 2FA and passkeys are not available yet.
+- S3: Turnstile uses Cloudflare test keys + `dev-bypass`; the real widget is
+  required before public launch. CAPTCHA is required server-side after 3 failed
+  logins but the UI does not render a widget yet.
+- S3: Account export/deletion, email/username change and new-device email are
+  not implemented.
+- S3: Contact form is still disabled.
+- S3: Session loads hit PostgreSQL; Valkey session cache is still to come.
+- S4: `pnpm test:e2e` requires Mailpit + Postgres + Valkey for the auth test.
+
+**Metrics.** 43 unit tests (18 server, 22 UI contrast, 3 i18n), 5 integration
+tests, 11 E2E tests (auth journey + axe on shell/static/auth pages). 3 identity
+migrations. Quality commands green on 2026-12-02.
+
+**ADR:** [0005 — Authentication core, sessions and CSRF](docs/adr/0005-auth-sessions-csrf.md).
+
+### Manual test checklist (owner, ~15 min)
+
+1. Start services and `pnpm dev`; open `/tr/register`.
+2. Register with a fresh email, a real-looking username, password ≥ 10 chars,
+   birth date before 2008, both consent checkboxes.
+3. You are redirected to “E-postanı kontrol et”. Open Mailpit
+   (http://localhost:8025), open the verification email and click the link.
+4. The verification page says the address is verified. Log in at `/tr/login`.
+5. The header shows your display name; open `/tr/me/sessions`. It lists the
+   current session and allows revoking it.
+6. Open DevTools → Application → Cookies. Check `__Host-nm_session` is Secure,
+   HttpOnly, SameSite=Lax, Path=/, and `__Host-nm_csrf` is readable.
+7. Log out; the header returns to “Giriş yap / Kayıt ol”.
+8. Use “Şifreni mi unuttun?”. Open the Mailpit reset email, set a new password.
+   Old password must fail; new password must work; other sessions must be gone.
+9. Try registering the same email again with a different username. The response
+   must be the same neutral “check your email” page, and Mailpit must show an
+   “account exists” email.
+10. Try a birth date under 18; registration must be rejected without creating an
+    account. Try a disposable email domain; it must be rejected.
+11. Log in, then from the terminal call `POST /api/v1/auth/logout` with the
+    session cookie but **without** `X-CSRF-Token`; expect 403.
+12. Open `/tr/login`, `/tr/register`, `/tr/forgot-password`, `/tr/me/sessions`
+    and run a keyboard-only pass; axe runs in E2E.
+13. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e` with the data services up.
 
 ## Owner feedback
 
@@ -203,12 +287,15 @@ _(Owner notes from manual testing; addressed first in the next session.)_
 
 ## Known issues / deferred items
 
-| Severity | Item                                                                          | Status           |
-| -------- | ----------------------------------------------------------------------------- | ---------------- |
-| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted         |
-| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner |
-| S3       | CSP is Report-Only; enforcement in Phase 7                                    | scheduled        |
-| S3       | Outbox relay logs only; real dispatch in Phase 4/5                            | scheduled        |
-| S3       | Lighthouse accessibility not automated yet                                    | Phase 7          |
-| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8          |
-| S4       | 404 depends on experimental `globalNotFound`                                  | revisit          |
+| Severity | Item                                                                          | Status            |
+| -------- | ----------------------------------------------------------------------------- | ----------------- |
+| S2       | TOTP 2FA, recovery codes and passkeys are not implemented yet                 | Phase 2 remainder |
+| S3       | Real Turnstile widget and CAPTCHA UI after failed logins                      | before launch     |
+| S3       | Account export/deletion, email/username change, new-device email              | Phase 2 remainder |
+| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted          |
+| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner  |
+| S3       | CSP is Report-Only; enforcement in Phase 7                                    | scheduled         |
+| S3       | Outbox relay logs only; real dispatch in Phase 4/5                            | scheduled         |
+| S3       | Lighthouse accessibility not automated yet                                    | Phase 7           |
+| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8           |
+| S4       | 404 depends on experimental `globalNotFound`                                  | revisit           |

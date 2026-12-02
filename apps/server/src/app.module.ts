@@ -5,6 +5,8 @@ import { FeatureFlagsModule } from "./core/feature-flags/feature-flags.module.js
 import { HealthModule } from "./core/health/health.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { SecurityModule } from "./core/security/security.module.js";
+import { MailModule } from "./core/mail/mail.module.js";
+import { AuthModule } from "./modules/auth/auth.module.js";
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { SecurityModule } from "./core/security/security.module.js";
     HealthModule,
     OutboxModule,
     SecurityModule,
+    MailModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

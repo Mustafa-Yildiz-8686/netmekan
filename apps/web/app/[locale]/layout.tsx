@@ -47,6 +47,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     Theme: messages.Theme,
     A11y: messages.A11y,
     Errors: messages.Errors,
+    Auth: messages.Auth,
     DevUi: messages.DevUi,
   };
 

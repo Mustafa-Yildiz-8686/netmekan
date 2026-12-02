@@ -54,4 +54,48 @@ export class AppConfigService {
   get queuePrefix(): string {
     return this.env.QUEUE_PREFIX;
   }
+
+  get sessionCookieName(): string {
+    return this.env.SESSION_COOKIE_NAME;
+  }
+
+  get csrfCookieName(): string {
+    return this.env.CSRF_COOKIE_NAME;
+  }
+
+  get cookieSecure(): boolean {
+    return this.env.COOKIE_SECURE;
+  }
+
+  get csrfSecret(): string {
+    return this.env.CSRF_SECRET;
+  }
+
+  get ipHashSalt(): string {
+    return this.env.IP_HASH_SALT;
+  }
+
+  get sessionIdleSeconds(): number {
+    return this.env.SESSION_IDLE_SECONDS;
+  }
+
+  get sessionShortIdleSeconds(): number {
+    return this.env.SESSION_SHORT_IDLE_SECONDS;
+  }
+
+  get sessionAbsoluteSeconds(): number {
+    return this.env.SESSION_ABSOLUTE_SECONDS;
+  }
+
+  get registrationMode(): "open" | "invite" | "closed" {
+    return this.env.REGISTRATION_MODE;
+  }
+
+  get termsVersion(): string {
+    return this.env.TERMS_VERSION;
+  }
+
+  get privacyVersion(): string {
+    return this.env.PRIVACY_VERSION;
+  }
 }

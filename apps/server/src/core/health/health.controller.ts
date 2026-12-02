@@ -1,9 +1,11 @@
 import { Controller, Get, Res } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
 import type { HealthResponse, ReadyResponse } from "@netmekan/contracts";
+import { Public } from "../security/auth.decorators.js";
 import { AppConfigService } from "../config/app-config.service.js";
 import { HealthService } from "./health.service.js";
 
+@Public()
 @Controller()
 export class HealthController {
   constructor(

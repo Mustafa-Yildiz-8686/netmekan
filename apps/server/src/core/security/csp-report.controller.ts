@@ -1,10 +1,12 @@
 import { Body, Controller, HttpCode, Logger, Post } from "@nestjs/common";
+import { Public } from "./auth.decorators.js";
 
 /**
  * Temporary collector for CSP Report-Only violations. It intentionally does
  * not trust or echo the payload. Phase 7 moves reports into structured
  * observability and adds rate limiting.
  */
+@Public()
 @Controller("csp-report")
 export class CspReportController {
   private readonly logger = new Logger(CspReportController.name);

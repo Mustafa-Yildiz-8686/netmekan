@@ -2,7 +2,7 @@
 
 > **net + mekan** ("the place on the net"). An experimental, all-in-one community website: forums, sözlük, chat, news, debates, games, cinema and watch parties, marketplace, learning hub, events, AI bots and more. Its spirit is the 2000s–2010s forum era, rebuilt with modern technology, security and operations.
 
-**Status: Phase 1 (shell, design system, i18n) complete; Phase 2 (identity) starting.** The repository contains a running monorepo: Next.js web with Turkish/English routes and theming, NestJS API/realtime/worker, PostgreSQL, Valkey, Mailpit and SeaweedFS. The full product plan remains in [`docs/plan/`](docs/plan/); the live state is in [`PROGRESS.md`](PROGRESS.md).
+**Status: Phase 1 (shell, design system, i18n) complete; Phase 2 (identity) core in progress.** The repository contains a running monorepo: Next.js web with Turkish/English routes, theming and auth pages; NestJS API/realtime/worker; PostgreSQL, Valkey, Mailpit and SeaweedFS. The full product plan remains in [`docs/plan/`](docs/plan/); the live state is in [`PROGRESS.md`](PROGRESS.md).
 
 ## The two goals (in priority order)
 

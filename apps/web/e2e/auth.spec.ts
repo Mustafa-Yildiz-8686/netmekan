@@ -1,0 +1,80 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
+
+async function verificationTokenFor(request: APIRequestContext, email: string): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const search = await request.get(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+    );
+    if (search.ok()) {
+      const body = (await search.json()) as {
+        messages?: Array<{ ID: string }>;
+      };
+      const id = body.messages?.[0]?.ID;
+      if (id) {
+        const message = await request.get(`${MAILPIT}/api/v1/message/${id}`);
+        const payload = (await message.json()) as { Text?: string };
+        const match = payload.Text?.match(/verify-email\?token=([^\s]+)/);
+        if (match?.[1]) return match[1];
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error(`Verification email not found for ${email}`);
+}
+
+test("register, verify email, log in, show the session and log out", async ({
+  page,
+  request,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const suffix = Date.now().toString(36);
+  const email = `e2e.${suffix}@example.com`;
+  const username = `e2e_${suffix}`.slice(0, 24);
+  const password = "correct horse battery";
+
+  await page.goto("/tr/register");
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Kullanıcı adı").fill(username);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('input[name="birthDate"]').fill("1990-01-01");
+  const checkboxes = page.getByRole("checkbox");
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+  await page.getByRole("button", { name: "Hesap oluştur" }).click();
+
+  await expect(page).toHaveURL(/\/tr\/check-email$/);
+
+  const token = await verificationTokenFor(request, email);
+  await page.goto(`/tr/verify-email?token=${encodeURIComponent(token)}`);
+  await expect(page.getByText("E-posta adresin doğrulandı")).toBeVisible();
+
+  await page.goto("/tr/login");
+  await page.getByLabel("E-posta veya kullanıcı adı").fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/tr$/);
+  await expect(page.getByText(username).first()).toBeVisible();
+
+  const cookies = await context.cookies();
+  const sessionCookie = cookies.find((cookie) => cookie.name === "__Host-nm_session");
+  expect(sessionCookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+
+  await page.getByRole("button", { name: "Çıkış yap" }).click();
+  await expect(page).toHaveURL(/\/tr$/);
+  await expect(page.getByRole("link", { name: "Giriş yap" })).toBeVisible();
+
+  // Registering an existing email must return the same neutral response.
+  await page.goto("/tr/register");
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Kullanıcı adı").fill(`other_${suffix}`.slice(0, 24));
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('input[name="birthDate"]').fill("1990-01-01");
+  await page.getByRole("checkbox").nth(0).check();
+  await page.getByRole("checkbox").nth(1).check();
+  await page.getByRole("button", { name: "Hesap oluştur" }).click();
+  await expect(page).toHaveURL(/\/tr\/check-email$/);
+});

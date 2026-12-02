@@ -1,7 +1,8 @@
 import { Bell, MessageCircle, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Avatar, Button } from "@netmekan/ui";
+import { Button } from "@netmekan/ui";
 import { Link } from "@/i18n/navigation";
+import { AuthStatus } from "./auth/auth-status";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeSwitcher } from "./theme-switcher";
 
@@ -71,9 +72,9 @@ export async function SiteHeader() {
           </Button>
           <ThemeSwitcher />
           <LocaleSwitcher />
-          <span title={common("comingSoon")} className="ml-1 hidden sm:inline-flex">
-            <Avatar fallback="N" size="sm" />
-          </span>
+          <div className="ml-1">
+            <AuthStatus />
+          </div>
         </div>
       </div>
     </header>

@@ -33,6 +33,36 @@ export const envSchema = z.object({
     .regex(/^[0-9a-f]{64}$/i, "APP_ENCRYPTION_KEY must be 64 hex characters (32 bytes)"),
   IP_HASH_SALT: z.string().min(16, "IP_HASH_SALT must be at least 16 characters"),
 
+  SESSION_COOKIE_NAME: z.string().default("__Host-nm_session"),
+  CSRF_COOKIE_NAME: z.string().default("__Host-nm_csrf"),
+  COOKIE_SECURE: z
+    .string()
+    .default("true")
+    .transform((value) => value.toLowerCase() === "true"),
+  SESSION_IDLE_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 24 * 14),
+  SESSION_SHORT_IDLE_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 12),
+  SESSION_ABSOLUTE_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 24 * 60),
+
+  REGISTRATION_MODE: z.enum(["open", "invite", "closed"]).default("open"),
+  TERMS_VERSION: z.string().default("2026-12-02"),
+  PRIVACY_VERSION: z.string().default("2026-12-02"),
+  HIBP_ENABLED: booleanString,
+
+  TURNSTILE_SITE_KEY: z.string().default("1x00000000000000000000AA"),
+  TURNSTILE_SECRET: z.string().default("1x0000000000000000000000000000000AA"),
+
   SMTP_HOST: z.string().default("localhost"),
   SMTP_PORT: portNumber.default(1025),
   SMTP_SECURE: booleanString,

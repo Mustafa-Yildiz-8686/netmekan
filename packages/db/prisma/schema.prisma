@@ -13,6 +13,183 @@ generator client {
   runtime             = "nodejs"
 }
 
+enum UserStatus {
+  active
+  suspended
+  banned
+  deleted
+  pending_deletion
+}
+
+enum AuthTokenType {
+  email_verify
+  password_reset
+  email_change
+  magic_login
+}
+
+enum ConsentKind {
+  terms
+  privacy
+  newsletter
+  dating_special_data
+}
+
+model Role {
+  id              String           @id
+  key             String           @unique
+  name            String
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key             String           @id
+  description     String?
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId        String     @map("role_id")
+  permissionKey String     @map("permission_key")
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@map("role_permissions")
+}
+
+model User {
+  id                     String        @id
+  publicId               String        @unique @map("public_id")
+  email                  String        @unique @db.Citext
+  emailVerifiedAt        DateTime?     @map("email_verified_at") @db.Timestamptz(6)
+  username               String        @unique @db.Citext
+  usernameNormalized     String        @unique @map("username_normalized")
+  displayName            String        @map("display_name")
+  passwordHash           String?       @map("password_hash")
+  birthDate              DateTime      @map("birth_date") @db.Date
+  locale                 String        @default("tr")
+  timezone               String        @default("Europe/Istanbul")
+  theme                  String        @default("modern")
+  roleId                 String        @map("role_id")
+  role                   Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  status                 UserStatus    @default(active)
+  trustLevel             Int           @default(0) @map("trust_level")
+  reputation             Int           @default(0)
+  isBot                  Boolean       @default(false) @map("is_bot")
+  botOwnerId             String?       @map("bot_owner_id")
+  lastSeenAt             DateTime?     @map("last_seen_at") @db.Timestamptz(6)
+  termsVersionAccepted   String        @map("terms_version_accepted")
+  privacyVersionAccepted String        @map("privacy_version_accepted")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions     Session[]
+  authTokens   AuthToken[]
+  consents     UserConsent[]
+  loginAttempts LoginAttempt[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Session {
+  id               String    @id
+  userId           String    @map("user_id")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash        String    @unique @map("token_hash")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  idleExpiresAt    DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  idleSeconds      Int       @default(43200) @map("idle_seconds")
+  ipHash           String?   @map("ip_hash")
+  userAgentSummary String?   @map("user_agent_summary")
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  mfaVerified      Boolean   @default(false) @map("mfa_verified")
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id        String        @id
+  userId    String        @map("user_id")
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime?     @map("used_at") @db.Timestamptz(6)
+  meta      Json?
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+model LoginAttempt {
+  id             String   @id
+  userId         String?  @map("user_id")
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  identifierHash String   @map("identifier_hash")
+  ipHash         String   @map("ip_hash")
+  success        Boolean
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([identifierHash, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("login_attempts")
+}
+
+model UserConsent {
+  id          String      @id
+  userId      String      @map("user_id")
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        ConsentKind
+  version     String
+  grantedAt   DateTime    @default(now()) @map("granted_at") @db.Timestamptz(6)
+  withdrawnAt DateTime?   @map("withdrawn_at") @db.Timestamptz(6)
+  ipHash      String?     @map("ip_hash")
+
+  @@unique([userId, kind, version])
+  @@map("user_consents")
+}
+
+model EmailDomainBlock {
+  domain String  @id
+  reason String?
+
+  @@map("email_domain_blocks")
+}
+
+/// Append-only security/audit trail. No foreign keys: audit rows must survive
+/// user deletion. The database role will later lose UPDATE/DELETE grants.
+model AuditLog {
+  id         String   @id
+  actorId    String?  @map("actor_id")
+  actorType  String   @default("user") @map("actor_type")
+  action     String
+  targetType String?  @map("target_type")
+  targetId   String?  @map("target_id")
+  before     Json?
+  after      Json?
+  ipHash     String?  @map("ip_hash")
+  requestId  String?  @map("request_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_log")
+}
+
 /// Transactional outbox: domain events are committed with the business row and
 /// relayed to queues later. See docs/plan/02-architecture.md §7.
 model OutboxEvent {

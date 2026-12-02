@@ -83,9 +83,7 @@ jobs:
         run: pnpm test
 
       - name: Database migrations
-        run: pnpm db:migrate -- --name ci-init --skip-generate
-        env:
-          DATABASE_URL: postgresql://netmekan:netmekan@localhost:5433/netmekan
+        run: pnpm --filter @netmekan/db exec prisma migrate deploy
 
       - name: Integration tests
         run: pnpm --filter @netmekan/server test:integration
@@ -96,7 +94,58 @@ jobs:
   e2e:
     name: Playwright smoke
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: netmekan
+          POSTGRES_PASSWORD: netmekan
+          POSTGRES_DB: netmekan
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U netmekan -d netmekan"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      NODE_ENV: test
+      APP_ENV: development
+      APP_URL: http://localhost:3000
+      API_INTERNAL_URL: http://localhost:4000
+      DATABASE_URL: postgresql://netmekan:netmekan@localhost:5433/netmekan
+      VALKEY_URL: redis://localhost:6379
+      SESSION_SECRET: ci-only-session-secret-000000000000000000
+      CSRF_SECRET: ci-only-csrf-secret-00000000000000000000
+      APP_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      IP_HASH_SALT: ci-only-ip-hash-salt
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      MAIL_FROM: "netmekan <no-reply@netmekan.localhost>"
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      MAILPIT_URL: http://localhost:8025
+      LOG_LEVEL: error
+
     steps:
       - uses: actions/checkout@v4
 
@@ -118,11 +167,13 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter @netmekan/web exec playwright install --with-deps chromium
 
-      - name: Build packages
-        run: pnpm --filter @netmekan/contracts build && pnpm --filter @netmekan/db build
+      - name: Build all apps and packages
+        run: pnpm build
 
-      - name: Playwright smoke tests
+      - name: Migrate and seed database
+        run: |
+          pnpm --filter @netmekan/db exec prisma migrate deploy
+          pnpm --filter @netmekan/db seed
+
+      - name: Playwright smoke, auth and axe tests
         run: pnpm test:e2e
-        env:
-          NODE_ENV: test
-          API_INTERNAL_URL: http://localhost:4000

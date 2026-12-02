@@ -7,6 +7,8 @@
  */
 import { z } from "zod";
 
+export * from "./auth";
+
 export const ServiceNameSchema = z.enum(["api", "realtime", "worker"]);
 export type ServiceName = z.infer<typeof ServiceNameSchema>;
 

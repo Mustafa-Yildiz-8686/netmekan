@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: process.env.CI ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),
@@ -13,12 +14,20 @@ export default defineConfig({
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
-    : {
-        command: "pnpm start",
-        url: "http://localhost:3000/healthz",
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-      },
+    : [
+        {
+          command: "pnpm --filter @netmekan/server start:api",
+          url: "http://localhost:4000/healthz",
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+        {
+          command: "pnpm start",
+          url: "http://localhost:3000/healthz",
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+      ],
   projects: [
     {
       name: "chromium",

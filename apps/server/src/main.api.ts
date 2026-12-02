@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { RequestMethod, type LoggerService } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import fastifyCookie from "@fastify/cookie";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
@@ -33,6 +34,8 @@ async function bootstrap(): Promise<void> {
 
   const config = app.get(AppConfigService);
 
+  await app.register(fastifyCookie);
+
   app.setGlobalPrefix("api/v1", {
     exclude: [
       { path: "healthz", method: RequestMethod.GET },
@@ -43,6 +46,18 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const server = app.getHttpAdapter().getInstance();
+  server.addContentTypeParser(
+    ["application/csp-report", "application/reports+json"],
+    { parseAs: "string" },
+    (_request, body, done) => {
+      try {
+        const text = typeof body === "string" ? body : body.toString("utf8");
+        done(null, JSON.parse(text));
+      } catch {
+        done(null, {});
+      }
+    },
+  );
   server.addHook("onRequest", async (request, reply) => {
     reply.header("x-request-id", request.id);
   });
