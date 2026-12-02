@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { AppModule } from "../../src/app.module.js";
 import { MailService } from "../../src/core/mail/mail.service.js";
 import { ValkeyService } from "../../src/core/valkey/valkey.service.js";
+import { PrismaService } from "../../src/core/database/prisma.service.js";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -1165,5 +1166,170 @@ describe("identity flow with real Postgres and Valkey", () => {
       headers: { cookie: ali.headers.cookie },
     });
     expect(count.json()).toMatchObject({ count: 0 });
+  });
+
+  it("enforces word filters, reports, sanctions and admin access", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "mod pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "mod pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const admin = await createUser("mod-admin@example.com", "modadmin");
+    const member = await createUser("mod-member@example.com", "modmember");
+    const prisma = app.get(PrismaService);
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { key: "admin" } });
+    await prisma.user.update({ where: { id: admin.id }, data: { roleId: adminRole.id } });
+
+    const forbidden = await app.inject({
+      method: "GET",
+      url: "/api/v1/admin/dashboard",
+      headers: { cookie: member.headers.cookie },
+    });
+    expect(forbidden.statusCode).toBe(404);
+
+    const filter = await app.inject({
+      method: "POST",
+      url: "/api/v1/moderation/filters",
+      headers: admin.headers,
+      payload: { pattern: "salak", action: "block", scope: "global" },
+    });
+    expect(filter.statusCode).toBe(200);
+
+    const blocked = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers: member.headers,
+      payload: {
+        boardSlug: "yazilim",
+        title: "Kelime filtresi testi",
+        bodyMd: "Bu s.a.l.a.k bir metin.",
+        tags: [],
+      },
+    });
+    expect(blocked.statusCode).toBe(400);
+    expect(blocked.json()).toMatchObject({ code: "moderation.blocked_word" });
+
+    const thread = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers: member.headers,
+      payload: {
+        boardSlug: "yazilim",
+        title: "Rapor edilecek konu",
+        bodyMd: "Temiz bir metin.",
+        tags: [],
+      },
+    });
+    const threadId = (thread.json() as { publicId: string }).publicId;
+    const detail = await app.inject({ method: "GET", url: `/api/v1/forum/threads/${threadId}` });
+    const postId = (detail.json() as { posts: Array<{ id: string }> }).posts[0]!.id;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const report = await app.inject({
+        method: "POST",
+        url: "/api/v1/reports",
+        headers: member.headers,
+        payload: { targetType: "post", targetId: postId, reason: "spam" },
+      });
+      expect(report.statusCode).toBe(200);
+    }
+
+    const queue = await app.inject({
+      method: "GET",
+      url: "/api/v1/moderation/reports?status=open",
+      headers: { cookie: admin.headers.cookie },
+    });
+    expect(queue.statusCode).toBe(200);
+    const reports = (queue.json() as { items: Array<{ id: string }> }).items;
+    expect(reports).toHaveLength(1);
+    const resolve = await app.inject({
+      method: "POST",
+      url: `/api/v1/moderation/reports/${reports[0]!.id}`,
+      headers: admin.headers,
+      payload: { action: "resolve", resolution: "test" },
+    });
+    expect(resolve.statusCode).toBe(200);
+
+    const mute = await app.inject({
+      method: "POST",
+      url: "/api/v1/moderation/sanctions",
+      headers: admin.headers,
+      payload: { userId: member.id, type: "mute", reason: "test mute" },
+    });
+    expect(mute.statusCode).toBe(200);
+    const mutedPost = await app.inject({
+      method: "POST",
+      url: `/api/v1/forum/threads/${threadId}/posts`,
+      headers: member.headers,
+      payload: { bodyMd: "Susturulmuşken yanıt." },
+    });
+    expect(mutedPost.statusCode).toBe(403);
+
+    const suspend = await app.inject({
+      method: "POST",
+      url: "/api/v1/moderation/sanctions",
+      headers: admin.headers,
+      payload: { userId: member.id, type: "suspension", reason: "test suspension" },
+    });
+    expect(suspend.statusCode).toBe(200);
+    const rejectedSession = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/session",
+      headers: { cookie: member.headers.cookie },
+    });
+    expect(rejectedSession.json()).toMatchObject({ user: null });
+
+    const flags = await app.inject({
+      method: "GET",
+      url: "/api/v1/admin/flags",
+      headers: { cookie: admin.headers.cookie },
+    });
+    expect(flags.statusCode).toBe(200);
+    expect((flags.json() as { flags: unknown[] }).flags.length).toBeGreaterThan(0);
   });
 });

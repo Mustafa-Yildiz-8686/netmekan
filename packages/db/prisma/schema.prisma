@@ -102,6 +102,59 @@ enum NotificationType {
   system
 }
 
+enum ReportReason {
+  spam
+  harassment
+  hate
+  sexual
+  violence
+  illegal
+  personal_data
+  copyright
+  impersonation
+  scam
+  other
+}
+
+enum ReportStatus {
+  open
+  triaged
+  actioned
+  dismissed
+}
+
+enum SanctionType {
+  note
+  warning
+  mute
+  suspension
+  ban
+}
+
+enum FilterAction {
+  block
+  flag
+  replace
+}
+
+enum FilterScope {
+  global
+  board
+}
+
+enum LegalRequestStatus {
+  open
+  in_review
+  actioned
+  refused
+}
+
+enum BadgeTier {
+  bronze
+  silver
+  gold
+}
+
 model Role {
   id              String           @id
   key             String           @unique
@@ -200,6 +253,13 @@ model User {
   notifications     Notification[] @relation("NotificationRecipient")
   notificationsSent Notification[] @relation("NotificationActor")
   notificationPrefs NotificationPreference[]
+  reportsMade       Report[]        @relation("ReportReporter")
+  reportsAssigned   Report[]        @relation("ReportAssignee")
+  sanctionsReceived Sanction[]      @relation("SanctionUser")
+  sanctionsCreated  Sanction[]      @relation("SanctionCreator")
+  reputationEvents  ReputationEvent[]
+  badges            UserBadge[]
+  wordFilters       WordFilter[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -604,6 +664,121 @@ model PollVote {
   @@id([pollId, optionId, userId])
   @@index([pollId, userId])
   @@map("poll_votes")
+}
+
+model Report {
+  id         String       @id
+  reporterId String       @map("reporter_id")
+  reporter   User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType String       @map("target_type")
+  targetId   String       @map("target_id")
+  reason     ReportReason
+  details    String?      @db.Text
+  status     ReportStatus @default(open)
+  assigneeId String?      @map("assignee_id")
+  assignee   User?        @relation("ReportAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  resolution String?      @db.Text
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime?    @map("resolved_at") @db.Timestamptz(6)
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+model Sanction {
+  id          String       @id
+  userId      String       @map("user_id")
+  user        User         @relation("SanctionUser", fields: [userId], references: [id], onDelete: Cascade)
+  type        SanctionType
+  reason      String       @db.Text
+  rule        String?
+  points      Int          @default(0)
+  startsAt    DateTime     @default(now()) @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime?    @map("ends_at") @db.Timestamptz(6)
+  createdById String?      @map("created_by_id")
+  createdBy   User?        @relation("SanctionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  revokedAt   DateTime?    @map("revoked_at") @db.Timestamptz(6)
+  revokedById String?      @map("revoked_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@index([endsAt])
+  @@map("sanctions")
+}
+
+model WordFilter {
+  id          String       @id
+  pattern     String
+  action      FilterAction
+  scope       FilterScope  @default(global)
+  boardId     String?      @map("board_id")
+  replacement String?
+  createdById String?      @map("created_by_id")
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([scope, boardId])
+  @@map("word_filters")
+}
+
+model LegalRequest {
+  id             String             @id
+  requesterName  String             @map("requester_name")
+  requesterEmail String             @map("requester_email")
+  organization   String?
+  url            String
+  claim          String             @db.Text
+  details        String?            @db.Text
+  status         LegalRequestStatus @default(open)
+  deadline       DateTime?          @db.Timestamptz(6)
+  resolution     String?            @db.Text
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt     DateTime?          @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("legal_requests")
+}
+
+model ReputationEvent {
+  id         String   @id
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta      Int
+  reason     String
+  sourceType String?  @map("source_type")
+  sourceId   String?  @map("source_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("reputation_events")
+}
+
+model Badge {
+  id          String     @id
+  key         String     @unique
+  nameTr      String     @map("name_tr")
+  nameEn      String     @map("name_en")
+  description String
+  tier        BadgeTier  @default(bronze)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  users       UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId    String   @map("badge_id")
+  badge      Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  grantedAt  DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+  grantedById String? @map("granted_by_id")
+  reason     String?
+
+  @@id([userId, badgeId])
+  @@map("user_badges")
 }
 
 model Notification {

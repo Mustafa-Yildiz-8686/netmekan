@@ -225,6 +225,39 @@ lesson.
 | **Digest**                   | A batched email summarising events.                               | Deferred email channel.                       | 05     |
 | **`List-Unsubscribe`**       | Email header enabling one-click unsubscribe.                      | Deferred with email.                          | 05     |
 
+## Trust, safety and administration (Phase 6)
+
+| Term                    | Definition                                                       | In netmekan                                    | Lesson |
+| ----------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | ------ |
+| **Moderation**          | Decisions about whether content/behaviour violates rules.        | Reports, held content, sanctions.              | 06     |
+| **Report**              | A user's claim that something violates the rules.                | `reports` row, idempotent per reporter/target. | 06     |
+| **Queue**               | A work list for moderators.                                      | Reports + held content tabs.                   | 06     |
+| **Claim**               | Taking ownership of a queue item to avoid double work.           | `assignee_id` + `triaged`.                     | 06     |
+| **Sanction**            | A consequence applied to a user.                                 | note/warning/mute/suspension/ban.              | 06     |
+| **Mute**                | Cannot write; can read.                                          | `assertCanPost`.                               | 06     |
+| **Suspension**          | Temporary loss of access; sessions revoked.                      | `users.status = suspended`.                    | 06     |
+| **Ban**                 | Permanent loss of access.                                        | `users.status = banned`.                       | 06     |
+| **Appeal**              | A request to review a moderation decision.                       | Deferred workflow.                             | 06     |
+| **Held content**        | Stored but not published until review.                           | `is_held` on threads/posts.                    | 06     |
+| **Word filter**         | Pattern matching to block/flag text.                             | Global/board filters.                          | 06     |
+| **Normalisation**       | Folding case, accents, separators and leetspeak before matching. | `normalizeFilterText`.                         | 06     |
+| **False positive**      | A legitimate item caught by a filter.                            | Why `flag` beats `block` sometimes.            | 06     |
+| **RBAC**                | Role-based access control.                                       | member/moderator/admin/owner.                  | 06     |
+| **ABAC**                | Attribute-based access control.                                  | Future scoped board moderation.                | 06     |
+| **Scoped role**         | A role limited to a board/group/room.                            | Planned `board_moderator`.                     | 06     |
+| **Audit log**           | Append-only record of privileged actions.                        | `audit_log`.                                   | 06     |
+| **Least privilege**     | Giving only the permissions needed.                              | Moderator cannot manage flags.                 | 06     |
+| **404 vs 403**          | Hiding existence vs denying access.                              | Admin returns 404 to non-staff.                | 06     |
+| **Reputation**          | A score derived from community actions.                          | Ledger + cached total.                         | 06     |
+| **Reputation farming**  | Gaming the score with collusion/self-actions.                    | Self-checks, caps later.                       | 06     |
+| **Badge**               | A non-permission achievement marker.                             | `badges`, `user_badges`.                       | 06     |
+| **Trust level**         | Earned permission tier (TL0–TL4).                                | Links/images/quotas.                           | 06     |
+| **Shadow limit**        | Content visible only to author/mods.                             | Deferred moderation tool.                      | 06     |
+| **Law 5651**            | Turkish internet content regulation.                             | Legal request workflow ⚖️.                     | 06     |
+| **KVKK**                | Turkish personal data protection law.                            | Data export/deletion/consents.                 | 02/06  |
+| **Transparency report** | Public aggregate moderation statistics.                          | Later.                                         | 06     |
+| **Feature flag**        | Runtime on/off switch for a module/experiment.                   | `feature_flags`, admin toggle.                 | 06     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

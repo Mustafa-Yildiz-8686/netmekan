@@ -6,12 +6,15 @@ import { HealthModule } from "./core/health/health.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
+import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
 import { MediaModule } from "./modules/media/media.module.js";
+import { ModerationModule } from "./modules/moderation/moderation.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
 import { ProfilesModule } from "./modules/profiles/profiles.module.js";
+import { ReputationModule } from "./modules/reputation/reputation.module.js";
 
 @Module({
   imports: [
@@ -28,6 +31,9 @@ import { ProfilesModule } from "./modules/profiles/profiles.module.js";
     MediaModule,
     ForumModule,
     NotificationsModule,
+    ReputationModule,
+    ModerationModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

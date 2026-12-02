@@ -7,6 +7,7 @@ import type { PollView, PostView, ReactionKind, ThreadDetailResponse } from "@ne
 import { Link } from "@/i18n/navigation";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/auth-client";
 import { useRealtime } from "@/components/realtime-provider";
+import { ReportButton } from "@/components/moderation/report-button";
 
 const REACTIONS: Array<{ kind: ReactionKind; emoji: string; key: string }> = [
   { kind: "like", emoji: "❤️", key: "reactLike" },
@@ -357,6 +358,7 @@ export function ThreadView({ publicId }: { publicId: string }) {
                   <Button size="sm" variant="ghost" onClick={() => quote(post)}>
                     {t("quote")}
                   </Button>
+                  <ReportButton targetType="post" targetId={post.id} />
                 </div>
               ) : null}
             </div>

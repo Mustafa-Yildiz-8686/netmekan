@@ -18,6 +18,7 @@ import { PrismaService } from "../../core/database/prisma.service.js";
 import { AuditService } from "../../core/security/audit.service.js";
 import { normalizeUsername } from "../../core/security/identity.util.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
+import { ReputationService } from "../reputation/reputation.service.js";
 
 const ONLINE_WINDOW_MS = 5 * 60 * 1_000;
 
@@ -34,6 +35,7 @@ export class ProfilesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly reputation: ReputationService,
   ) {}
 
   async getProfile(viewerId: string | undefined, username: string): Promise<PublicProfile> {
@@ -158,6 +160,7 @@ export class ProfilesService {
     if (input.dmPolicy !== undefined) data.dmPolicy = input.dmPolicy;
 
     const updated = await this.prisma.user.update({ where: { id: userId }, data });
+    if (updated.bio) await this.reputation.award(userId, "autobiographer");
     return this.getProfile(userId, updated.username);
   }
 

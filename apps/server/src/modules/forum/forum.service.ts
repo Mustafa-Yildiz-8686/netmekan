@@ -32,11 +32,14 @@ import { excerptFromMarkdown, renderMarkdown, markdownToPlainText } from "@netme
 import { generatePublicId } from "../../core/security/crypto.util.js";
 import { uuidv7 } from "../../common/uuid.js";
 import { PrismaService } from "../../core/database/prisma.service.js";
+import { FeatureFlagsService } from "../../core/feature-flags/feature-flags.service.js";
 import { AuditService } from "../../core/security/audit.service.js";
 import { RateLimitService } from "../../core/security/rate-limit.service.js";
 import { RealtimePublisher } from "../../core/realtime/realtime.publisher.js";
 import type { RequestAuth } from "../auth/auth.types.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
+import { ModerationService } from "../moderation/moderation.service.js";
+import { ReputationService } from "../reputation/reputation.service.js";
 
 const THREADS_PER_PAGE = 20;
 const POSTS_PER_PAGE = 20;
@@ -104,10 +107,14 @@ export class ForumService {
     private readonly audit: AuditService,
     private readonly rateLimiter: RateLimitService,
     private readonly notifications: NotificationsService,
+    private readonly reputation: ReputationService,
+    private readonly moderation: ModerationService,
     private readonly realtime: RealtimePublisher,
+    private readonly flags: FeatureFlagsService,
   ) {}
 
   async index(locale: string): Promise<ForumIndexResponse> {
+    await this.assertForumEnabled();
     const categories = await this.prisma.category.findMany({
       orderBy: { position: "asc" },
       include: {
@@ -130,6 +137,7 @@ export class ForumService {
   }
 
   async latest(locale: string, limit = 10): Promise<{ items: ThreadSummary[] }> {
+    await this.assertForumEnabled();
     const threads = await this.prisma.thread.findMany({
       where: { deletedAt: null, isHeld: false, board: { isArchived: false } },
       include: {
@@ -152,6 +160,7 @@ export class ForumService {
     locale: string,
     sort: "latest" | "newest" | "top" = "latest",
   ): Promise<ThreadListResponse> {
+    await this.assertForumEnabled();
     const board = await this.prisma.board.findUnique({ where: { slug } });
     if (!board) {
       throw new NotFoundException({
@@ -203,6 +212,7 @@ export class ForumService {
     locale: string,
     viewer?: RequestAuth,
   ): Promise<ThreadDetailResponse> {
+    await this.assertForumEnabled();
     const thread = await this.prisma.thread.findUnique({
       where: { publicId },
       include: {
@@ -358,6 +368,7 @@ export class ForumService {
     auth: RequestAuth,
     input: CreateThreadRequest,
   ): Promise<{ publicId: string; slug: string; held: boolean }> {
+    await this.assertForumEnabled();
     const limit = await this.rateLimiter.consume(`forum:thread:${auth.user.id}`, 10, 86_400);
     if (!limit.allowed) {
       throw new HttpException(
@@ -374,10 +385,21 @@ export class ForumService {
     }
     if (input.poll) this.validatePoll(input.poll);
 
+    await this.moderation.assertCanPost(auth.user.id);
+    const filter = await this.moderation.checkText(input.bodyMd, board.id);
+    if (filter.action === "block") {
+      throw new BadRequestException({
+        code: "moderation.blocked_word",
+        message: "İçerikte izin verilmeyen bir ifade var.",
+      });
+    }
+
     const bodyHtml = renderMarkdown(input.bodyMd);
     const plainText = markdownToPlainText(input.bodyMd);
     const publicId = generatePublicId();
-    const held = auth.user.trustLevel === 0 && /https?:\/\/|!\[/i.test(input.bodyMd);
+    const held =
+      (auth.user.trustLevel === 0 && /https?:\/\/|!\[/i.test(input.bodyMd)) ||
+      filter.action === "flag";
     const tagRows = await this.resolveTags(input.tags, auth.user.trustLevel);
 
     await this.prisma.$transaction(async (tx) => {
@@ -456,6 +478,7 @@ export class ForumService {
       });
     });
 
+    await this.reputation.award(auth.user.id, "first-post");
     return { publicId, slug: board.slug, held };
   }
 
@@ -464,6 +487,7 @@ export class ForumService {
     threadPublicId: string,
     input: CreatePostRequest,
   ): Promise<{ publicId: string; postNumber: number; held: boolean }> {
+    await this.assertForumEnabled();
     const limit = await this.rateLimiter.consume(`forum:post:${auth.user.id}`, 60, 3_600);
     if (!limit.allowed) {
       throw new HttpException(
@@ -481,7 +505,17 @@ export class ForumService {
     if (thread.status !== "open") {
       throw new ForbiddenException({ code: ForumErrorCodes.locked, message: "Bu konu kilitli." });
     }
-    const held = auth.user.trustLevel === 0 && /https?:\/\/|!\[/i.test(input.bodyMd);
+    await this.moderation.assertCanPost(auth.user.id);
+    const filter = await this.moderation.checkText(input.bodyMd, thread.boardId);
+    if (filter.action === "block") {
+      throw new BadRequestException({
+        code: "moderation.blocked_word",
+        message: "İçerikte izin verilmeyen bir ifade var.",
+      });
+    }
+    const held =
+      (auth.user.trustLevel === 0 && /https?:\/\/|!\[/i.test(input.bodyMd)) ||
+      filter.action === "flag";
     const bodyHtml = renderMarkdown(input.bodyMd);
     const plainText = markdownToPlainText(input.bodyMd);
     const postPublicId = generatePublicId();
@@ -645,6 +679,7 @@ export class ForumService {
   }
 
   async preview(bodyMd: string): Promise<{ html: string }> {
+    await this.assertForumEnabled();
     return { html: renderMarkdown(bodyMd) };
   }
 
@@ -704,6 +739,29 @@ export class ForumService {
       actorName: auth.user.displayName,
       kind,
     });
+    const targetAuthorId =
+      targetType === "post"
+        ? (
+            await this.prisma.post.findUnique({
+              where: { id: targetId },
+              select: { authorId: true },
+            })
+          )?.authorId
+        : (
+            await this.prisma.thread.findUnique({
+              where: { id: targetId },
+              select: { authorId: true },
+            })
+          )?.authorId;
+    if (targetAuthorId && targetAuthorId !== auth.user.id) {
+      await this.reputation.add({
+        userId: targetAuthorId,
+        delta: kind === "like" ? 2 : 1,
+        reason: `reaction_${kind}`,
+        sourceType: targetType,
+        sourceId: targetId,
+      });
+    }
     return { reacted: true, count };
   }
 
@@ -1130,6 +1188,12 @@ export class ForumService {
 
   private async countReactions(targetType: ReactionTarget, targetId: string): Promise<number> {
     return this.prisma.reaction.count({ where: { targetType, targetId } });
+  }
+
+  private async assertForumEnabled(): Promise<void> {
+    if (!(await this.flags.isEnabled("forum"))) {
+      throw new NotFoundException({ code: "forum.disabled", message: "Forum bulunamadı." });
+    }
   }
 
   private toBoardSummary(board: Board, locale: string): BoardSummary {

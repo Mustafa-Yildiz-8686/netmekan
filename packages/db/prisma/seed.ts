@@ -15,7 +15,7 @@ const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 
 const flags = [
   { key: "core", enabled: true },
-  { key: "forum", enabled: false },
+  { key: "forum", enabled: true },
   { key: "chat", enabled: false },
   { key: "news", enabled: false },
   { key: "sozluk", enabled: false },
@@ -76,6 +76,7 @@ const rolePermissions: Record<string, string[]> = {
     "post:create",
     "post:moderate",
     "user:ban",
+    "admin:access",
   ],
   admin: permissions.map((permission) => permission.key),
   owner: permissions.map((permission) => permission.key),
@@ -420,6 +421,51 @@ async function seedForum(): Promise<void> {
   }
 }
 
+async function seedBadges(): Promise<void> {
+  const badges = [
+    {
+      key: "welcome",
+      nameTr: "Hoş geldin",
+      nameEn: "Welcome",
+      description: "Verified email",
+      tier: "bronze" as const,
+    },
+    {
+      key: "first-post",
+      nameTr: "İlk gönderi",
+      nameEn: "First Post",
+      description: "Created the first thread",
+      tier: "bronze" as const,
+    },
+    {
+      key: "autobiographer",
+      nameTr: "Otobiyograf",
+      nameEn: "Autobiographer",
+      description: "Completed the profile bio",
+      tier: "bronze" as const,
+    },
+    {
+      key: "founding-member",
+      nameTr: "Kurucu üye",
+      nameEn: "Founding Member",
+      description: "Joined in the first 30 days",
+      tier: "gold" as const,
+    },
+  ];
+  for (const badge of badges) {
+    await prisma.badge.upsert({
+      where: { key: badge.key },
+      create: { id: randomUUID(), ...badge },
+      update: {
+        nameTr: badge.nameTr,
+        nameEn: badge.nameEn,
+        description: badge.description,
+        tier: badge.tier,
+      },
+    });
+  }
+}
+
 async function main(): Promise<void> {
   for (const flag of flags) {
     await prisma.featureFlag.upsert({
@@ -448,6 +494,7 @@ async function main(): Promise<void> {
   const roleIds = await seedAuthorization();
   await seedOwner(roleIds);
   await seedForum();
+  await seedBadges();
 
   const flagCount = await prisma.featureFlag.count();
   const settingCount = await prisma.siteSetting.count();

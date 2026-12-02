@@ -251,6 +251,27 @@ export class NotificationsService {
     });
   }
 
+  async createSystem(userId: string, title: string, data: Record<string, unknown>): Promise<void> {
+    await this.create({ userId, type: "system", data: { title, ...data } });
+  }
+
+  async createModeration(
+    userId: string,
+    sanctionType: string,
+    reason: string,
+    endsAt: Date | null,
+  ): Promise<void> {
+    await this.create({
+      userId,
+      type: "mod",
+      data: {
+        title: sanctionType,
+        reason,
+        endsAt: endsAt?.toISOString() ?? null,
+      },
+    });
+  }
+
   private async create(input: {
     userId: string;
     type: NotificationType;

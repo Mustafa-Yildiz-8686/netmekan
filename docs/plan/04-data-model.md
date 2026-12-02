@@ -84,19 +84,20 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 | Table | Key columns |
 |---|---|
-| `reports` | id, reporter_id, target_type, target_id, reason (`spam`,`harassment`,`hate`,`illegal`,`sexual`,`self_harm`,`copyright`,`personal_data`,`other`), details, status (`open`,`triaged`,`actioned`,`dismissed`), assignee_id, resolution, created_at, resolved_at |
-| `mod_actions` | id, moderator_id, action (`delete`,`edit`,`lock`,`move`,`warn`,`mute`,`suspend`,`ban`,`shadow_limit`), target_type, target_id, reason, public_note, expires_at, created_at |
-| `user_sanctions` | id, user_id, kind (`warning`,`mute`,`suspension`,`ban`), scope, points, starts_at, ends_at, reason, mod_action_id |
-| `word_filters` | id, pattern, match_type (`word`,`regex`), action (`block`,`flag`,`replace`), replacement, scope |
-| `ip_bans` | cidr, reason, expires_at |
+| `reports` | id, reporter_id, target_type, target_id, reason (`spam`,`harassment`,`hate`,`sexual`,`violence`,`illegal`,`personal_data`,`copyright`,`impersonation`,`scam`,`other`), details, status (`open`,`triaged`,`actioned`,`dismissed`), assignee_id, resolution, created_at, resolved_at; unique reporter+target | Idempotent per reporter. |
+| `sanctions` | id, user_id, type (`note`,`warning`,`mute`,`suspension`,`ban`), reason, rule, points, starts_at, ends_at, created_by_id, revoked_at, revoked_by_id, created_at | Phase 6; suspension/ban also updates `users.status` and revokes sessions. |
+| `word_filters` | id, pattern, action (`block`,`flag`,`replace`), scope (`global`,`board`), board_id, replacement, created_by_id | Normalised matching. |
+| `legal_requests` | id, requester_name/email, organization, url, claim, details, status (`open`,`in_review`,`actioned`,`refused`), deadline, resolution, created_at, resolved_at | ⚖️ Evidence; policy/legal review. |
+| `reputation_events` | id, user_id, delta, reason, source_type, source_id, created_at | Ledger; `users.reputation` is the cached total. |
+| `badges` | id, key, name_tr/en, description, tier (`bronze`,`silver`,`gold`) | Seeded definitions. |
+| `user_badges` | user_id, badge_id, granted_at, granted_by_id, reason | PK user+badge. |
 | `email_domain_blocks` | domain (PK), reason | Phase 2 seeds common disposable providers. |
-| `legal_requests` | id, kind (`5651_takedown`,`court_order`,`kvkk_request`,`copyright`), requester, received_at, deadline_at, target_refs jsonb, status, response_notes, handled_by | ⚖️ Evidence for compliance. |
 | `audit_log` | id, actor_id, actor_type, action, target_type, target_id, before jsonb, after jsonb, ip_hash, request_id, created_at | Append-only (no UPDATE/DELETE grants for app role). |
-| `feature_flags` | key, enabled, rollout jsonb (roles, percentage, user list), updated_by, updated_at |
+| `feature_flags` | key, enabled, rollout jsonb (roles, percentage, user list), updated_by, updated_at | Forum enforcement in Phase 6. |
 | `site_settings` | key, value jsonb |
-| `announcements` | id, body_md, level, starts_at, ends_at, audience |
-| `static_pages` | slug, lang, title, body_md, body_html, version, published_at | About, rules, legal texts (versioned). |
-| `contact_messages` | id, name, email, subject, body, category, status, created_at, ip_hash |
+| `announcements` | id, body_md, level, starts_at, ends_at, audience | Later |
+| `static_pages` | slug, lang, title, body_md, body_html, version, published_at | About, rules, legal texts (versioned). Later |
+| `contact_messages` | id, name, email, subject, body, category, status, created_at, ip_hash | Contact is email-only in Phase 2; DB inbox later. |
 
 ## 8. Outbox and jobs
 

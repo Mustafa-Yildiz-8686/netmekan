@@ -50,6 +50,7 @@ import { MailService } from "../../core/mail/mail.service.js";
 import { MfaService } from "../../core/security/mfa.service.js";
 import { PasswordService } from "../../core/security/password.service.js";
 import { RateLimitService } from "../../core/security/rate-limit.service.js";
+import { ReputationService } from "../reputation/reputation.service.js";
 import { SessionService } from "./session.service.js";
 import type { RequestAuth, SessionContext } from "./auth.types.js";
 
@@ -101,6 +102,7 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly mfa: MfaService,
     private readonly breach: BreachService,
+    private readonly reputation: ReputationService,
   ) {}
 
   async register(input: RegisterRequest, context: RequestContext): Promise<SimpleStatus> {
@@ -969,6 +971,7 @@ export class AuthService {
       token.user.displayName,
       this.toLocale(token.user.locale),
     );
+    await this.reputation.award(token.userId, "welcome");
     return { status: "ok", message: "email_verified" };
   }
 

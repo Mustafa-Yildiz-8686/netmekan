@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 6: Moderation, trust levels and admin panel v1, _next_
+**Current phase:** Phase 7: Hardening, SEO, analytics, legal pages, PWA basics, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -16,7 +16,7 @@
 | 3     | Profiles & media           | ✅ complete | [Lesson 03](docs/learning/phase-03-profiles-media.md)         | autonomous |
 | 4     | Forum + search v1          | ✅ complete | [Lesson 04](docs/learning/phase-04-forum-search.md)           | autonomous |
 | 5     | Realtime + notifications   | ✅ complete | [Lesson 05](docs/learning/phase-05-realtime-notifications.md) | autonomous |
-| 6     | Moderation + admin         | ⏳          | —                                                             | —          |
+| 6     | Moderation + admin         | ✅ complete | [Lesson 06](docs/learning/phase-06-moderation-admin.md)       | autonomous |
 | 7     | Hardening, SEO, analytics  | ⏳          | —                                                             | —          |
 | 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                             | —          |
 | 9     | Chat                       | ⏳          | —                                                             | —          |
@@ -612,6 +612,100 @@ keys, 10 migrations. Quality commands green on 2026-12-03.
    it and confirm the socket reconnects.
 9. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
    `pnpm test:e2e`; keyboard pass over the bell and notification pages.
+
+_(Owner notes from manual testing; addressed first in the next session.)_
+
+## Phase 6 tasks
+
+- [x] Report schema/API with idempotency, rate limit and moderator queue
+- [x] Held content queue and approve/delete actions
+- [x] Sanctions (note/warning/mute/suspension/ban) with immediate session effects
+- [x] Word filters with Turkish/leet normalisation and block/flag actions
+- [x] Reputation ledger, automatic badges and badge seeds
+- [x] Admin dashboard KPIs, user search/detail/update, flags, audit log
+- [x] Legal request intake and staff workflow (policy text ⚖️ owner)
+- [x] Admin UI with server-side 404 guard and `noindex`
+- [x] Feature-flag enforcement for the forum API
+- [x] Report button on forum posts
+- [x] Integration tests for filters, reports, sanctions and admin 404
+- [ ] Admin 2FA enforcement (known gap, launch checklist)
+- [ ] Bulk delete-and-ban, appeals workflow, shadow limits
+- [ ] Contact DB inbox, site settings editor, CSV exports, Bull Board
+- [ ] Public moderation log/transparency report (⚖️ policy)
+
+## Phase 6 report
+
+**What is built.**
+
+- Reports: one row per reporter/target (idempotent), reason/details, open queue,
+  claim/resolve/dismiss, reporter notification, audit rows.
+- Held content: threads and replies flagged by TL0 links or word filters;
+  moderator approve/delete queue.
+- Sanctions: note, warning, mute, suspension and ban with reason/rule/points/
+  duration; suspension/ban update user status and revoke all sessions; mute
+  blocks posting/reactions; revoke restores access only when no active
+  suspension/ban remains; notifications to the sanctioned user.
+- Word filters: global/board scope, block/flag/replace, normalisation that folds
+  Turkish case, diacritics, separators, leetspeak (`s.a.l.a.k` caught).
+- Reputation ledger and cached total; automatic badges welcome, first-post,
+  autobiographer; seeded founding-member; profile badge data available to admin.
+- Admin API/UI: dashboard KPIs, user search/detail (sessions, MFA, sanctions,
+  badges, reports), role/trust/verify updates, sanctions, feature flags, audit
+  log, legal requests. `/admin` uses a server-side guard and returns 404 to
+  non-staff; API logs `admin.forbidden`.
+- Feature flags: forum API returns 404 when `forum` is off; admin toggle
+  invalidates the Valkey cache.
+- Report button on forum posts; moderator UI for reports/held/filters/legal.
+
+**Deviations from the plan.**
+
+- Admin 2FA is visible but not enforced yet. The plan requires it; enforcing it
+  without locking the owner out needs an enrolment flow and a recovery path
+  (Phase 7 launch checklist).
+- Moderation queue covers reports and held content; appeals, legal deadlines,
+  bulk spam cleanup and shadow limits are deferred.
+- Reputation caps and diminishing returns are not implemented; the ledger is
+  ready for them.
+- Feature-flag off hides the forum API but not yet the navigation entry.
+- Contact messages remain email-only (no DB inbox).
+
+**Known issues.**
+
+- S2: admin 2FA enforcement missing (must be completed before public launch).
+- S3: moderators cannot be scoped to a single board yet.
+- S3: `replace` word filters are treated as `flag` until the editor applies
+  replacements.
+- S3: revocation of a suspension does not notify the user yet.
+- S4: reputation caps/farming resistance need tuning with real data.
+
+**Metrics.** 69 unit tests, 12 integration tests, 11 E2E tests, 653 translation
+keys, 11 migrations. Quality commands green on 2026-12-03.
+
+**Lesson:** [Phase 6 — Trust, safety and administration](docs/learning/phase-06-moderation-admin.md).
+**ADR:** [0010 — Moderation, sanctions, reputation and admin v1](docs/adr/0010-moderation-admin.md).
+
+### Manual test checklist (owner, ~15 min)
+
+1. Log in as a normal member and open `/tr/admin`; expect a 404. Do the same for
+   `/api/v1/admin/dashboard`.
+2. Promote a test account to moderator (or use the owner), clear the policy
+   cache, and open `/tr/admin/reports`.
+3. Report a forum post; the report appears in the queue. Claim and resolve it;
+   the reporter gets a system notification.
+4. Create a word filter `salak` → block. Try posting `s.a.l.a.k`; expect a
+   rejection. Change it to flag and confirm the post waits in Held content.
+5. Mute a user; their next post returns 403. Suspend them; their session is
+   rejected. Revoke and log in again.
+6. Open `/tr/admin/users`, search for a user, change trust/role, verify email,
+   and apply a warning.
+7. Toggle the `forum` feature flag off; `/tr/forum` and its API return 404. Turn
+   it back on.
+8. Like a post from another account and check the reputation event/total in
+   `psql`.
+9. Submit a legal request via `POST /api/v1/legal/5651` and review it in
+   `/tr/admin/legal`.
+10. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e`.
 
 _(Owner notes from manual testing; addressed first in the next session.)_
 
