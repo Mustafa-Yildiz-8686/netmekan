@@ -34,7 +34,9 @@ import { uuidv7 } from "../../common/uuid.js";
 import { PrismaService } from "../../core/database/prisma.service.js";
 import { AuditService } from "../../core/security/audit.service.js";
 import { RateLimitService } from "../../core/security/rate-limit.service.js";
+import { RealtimePublisher } from "../../core/realtime/realtime.publisher.js";
 import type { RequestAuth } from "../auth/auth.types.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
 
 const THREADS_PER_PAGE = 20;
 const POSTS_PER_PAGE = 20;
@@ -101,6 +103,8 @@ export class ForumService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly rateLimiter: RateLimitService,
+    private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimePublisher,
   ) {}
 
   async index(locale: string): Promise<ForumIndexResponse> {
@@ -531,6 +535,25 @@ export class ForumService {
       });
     });
 
+    this.realtime.toThread(thread.id, "thread:post", {
+      publicId: thread.publicId,
+      postNumber,
+      authorName: auth.user.displayName,
+    });
+    if (!held) {
+      await this.notifications.notifyPostCreated({
+        threadId: thread.id,
+        threadPublicId: thread.publicId,
+        threadTitle: thread.title,
+        postId: postPublicId,
+        postNumber,
+        authorId: auth.user.id,
+        authorName: auth.user.displayName,
+        replyToPostId: input.replyToPostId,
+        bodyMd: input.bodyMd,
+      });
+    }
+
     return { publicId: postPublicId, postNumber, held };
   }
 
@@ -674,6 +697,13 @@ export class ForumService {
     if (targetType === "post") {
       await this.prisma.post.update({ where: { id: targetId }, data: { reactionCount: count } });
     }
+    await this.notifications.notifyReaction({
+      targetType,
+      targetId,
+      actorId: auth.user.id,
+      actorName: auth.user.displayName,
+      kind,
+    });
     return { reacted: true, count };
   }
 

@@ -1,9 +1,10 @@
-import { Bell, MessageCircle, Plus } from "lucide-react";
+import { MessageCircle, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@netmekan/ui";
 import { Link } from "@/i18n/navigation";
 import { AuthStatus } from "./auth/auth-status";
 import { LocaleSwitcher } from "./locale-switcher";
+import { NotificationBell } from "./notifications/notification-bell";
 import { SearchBox } from "./search-box";
 import { ThemeSwitcher } from "./theme-switcher";
 
@@ -46,15 +47,7 @@ export async function SiteHeader() {
           >
             <MessageCircle aria-hidden="true" className="size-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled
-            title={common("comingSoon")}
-            aria-label={t("notifications")}
-          >
-            <Bell aria-hidden="true" className="size-4" />
-          </Button>
+          <NotificationBell />
           <ThemeSwitcher />
           <LocaleSwitcher />
           <div className="ml-1">

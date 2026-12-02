@@ -6,6 +6,7 @@ import { Button, Textarea } from "@netmekan/ui";
 import type { PollView, PostView, ReactionKind, ThreadDetailResponse } from "@netmekan/contracts";
 import { Link } from "@/i18n/navigation";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/auth-client";
+import { useRealtime } from "@/components/realtime-provider";
 
 const REACTIONS: Array<{ kind: ReactionKind; emoji: string; key: string }> = [
   { kind: "like", emoji: "❤️", key: "reactLike" },
@@ -29,6 +30,8 @@ export function ThreadView({ publicId }: { publicId: string }) {
   const [pollSelection, setPollSelection] = useState<string[]>([]);
   const [poll, setPoll] = useState<PollView | null>(null);
   const [unauthenticated, setUnauthenticated] = useState(false);
+  const [newReplies, setNewReplies] = useState(0);
+  const { socket } = useRealtime();
   const replyRef = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(async () => {
@@ -49,6 +52,20 @@ export function ThreadView({ publicId }: { publicId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!socket) return;
+    socket.emit("thread:join", { threadId: publicId });
+    const onPost = (payload: { publicId?: string; postNumber?: number }) => {
+      if (payload.publicId !== publicId) return;
+      setNewReplies((count) => count + 1);
+    };
+    socket.on("thread:post", onPost);
+    return () => {
+      socket.off("thread:post", onPost);
+      socket.emit("thread:leave", { threadId: publicId });
+    };
+  }, [socket, publicId]);
 
   async function react(post: PostView, kind: ReactionKind) {
     const existing = post.reactions.find((reaction) => reaction.kind === kind);
@@ -265,6 +282,25 @@ export function ThreadView({ publicId }: { publicId: string }) {
             ) : null}
           </div>
         </section>
+      ) : null}
+
+      {newReplies > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--primary)]/10 p-3 text-sm">
+          <span>{t("newReplies", { count: newReplies })}</span>
+          <Button
+            size="sm"
+            onClick={() => {
+              setNewReplies(0);
+              if (detail) {
+                const lastPage = Math.max(1, Math.ceil((detail.thread.replyCount + 1) / 20));
+                setPage(lastPage);
+              }
+              void load();
+            }}
+          >
+            {t("showNew")}
+          </Button>
+        </div>
       ) : null}
 
       <div className="mt-6 space-y-4">

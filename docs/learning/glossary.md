@@ -198,6 +198,33 @@ lesson.
 | **JSON-LD**                  | Structured data embedded in a script tag for search engines.           | `DiscussionForumPosting`.                      | 04     |
 | **Held content**             | Stored but not published until moderation.                             | `is_held` for TL0 links.                       | 04     |
 
+## Realtime and notifications (Phase 5)
+
+| Term                         | Definition                                                        | In netmekan                                   | Lesson |
+| ---------------------------- | ----------------------------------------------------------------- | --------------------------------------------- | ------ |
+| **Polling**                  | Asking the server repeatedly for updates.                         | Fallback only; not the main path.             | 05     |
+| **Long polling**             | Holding a request open until an event or timeout.                 | Socket.IO fallback.                           | 05     |
+| **SSE** (Server-Sent Events) | One-way server→client streaming over HTTP.                        | Not used; WebSocket chosen.                   | 05     |
+| **WebSocket**                | A full-duplex connection upgraded from HTTP.                      | `/ws` Socket.IO gateway.                      | 05     |
+| **Socket.IO**                | WebSocket library with fallback, rooms and reconnection.          | Realtime gateway.                             | 05     |
+| **Room**                     | A named group of sockets for targeted emits.                      | `user:{id}`, `thread:{id}`.                   | 05     |
+| **Handshake**                | The initial HTTP upgrade request carrying cookies and origin.     | Session + Origin checks.                      | 05     |
+| **Redis adapter**            | Pub/sub bridge that shares Socket.IO events across processes.     | `@socket.io/redis-adapter`.                   | 05     |
+| **Redis emitter**            | Publishes Socket.IO events from non-realtime processes.           | API/worker notifications.                     | 05     |
+| **Pub/sub**                  | Publish messages to channels; subscribers receive them.           | Valkey adapter channel.                       | 05     |
+| **Presence**                 | Who is online/active right now.                                   | Sorted set + heartbeat.                       | 05     |
+| **Heartbeat**                | Periodic signal proving a connection is alive.                    | `presence:ping` every 30 s.                   | 05     |
+| **Notification**             | A durable record of an event addressed to a user.                 | `notifications` table.                        | 05     |
+| **Preference matrix**        | Per-type × channel opt-in settings.                               | `notification_preferences`.                   | 05     |
+| **Grouping/batching**        | Collapsing similar notifications.                                 | `group_key` reserved; later.                  | 05     |
+| **Unread count**             | Number of notifications not yet read.                             | Bell badge/API.                               | 05     |
+| **Idempotency**              | Repeating an operation has the same effect as once.               | Jobs, reactions, read state.                  | 05     |
+| **At-least-once delivery**   | A message may be delivered more than once; consumers deduplicate. | Queue semantics.                              | 05     |
+| **Backoff**                  | Waiting longer between retries.                                   | Socket reconnect; BullMQ exponential backoff. | 05     |
+| **Outbox pattern**           | Write an event in the same transaction as the data; relay later.  | `outbox_events` + relay.                      | 05     |
+| **Digest**                   | A batched email summarising events.                               | Deferred email channel.                       | 05     |
+| **`List-Unsubscribe`**       | Email header enabling one-click unsubscribe.                      | Deferred with email.                          | 05     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

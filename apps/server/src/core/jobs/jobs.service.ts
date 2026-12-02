@@ -72,6 +72,16 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
         opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
       },
     );
+
+    await this.queue.upsertJobScheduler(
+      "cleanup-notifications",
+      { every: 24 * 60 * 60 * 1_000 },
+      {
+        name: "cleanup-notifications",
+        data: {},
+        opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
+      },
+    );
     this.logger.log("BullMQ worker started; maintenance jobs enqueued");
   }
 
@@ -88,6 +98,14 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     }
     if (job.name === "purge-deletions") {
       await this.purgeDeletedAccounts();
+      return;
+    }
+    if (job.name === "cleanup-notifications") {
+      const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1_000);
+      const result = await this.prisma.notification.deleteMany({
+        where: { createdAt: { lt: cutoff } },
+      });
+      this.logger.log(`Deleted ${result.count} notifications older than 90 days`);
       return;
     }
     this.logger.warn(`No processor registered for job "${job.name}"`);

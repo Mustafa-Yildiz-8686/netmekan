@@ -90,6 +90,18 @@ enum SubscriptionLevel {
   muted
 }
 
+enum NotificationType {
+  reply
+  quote
+  mention
+  reaction
+  follow
+  watched_thread
+  watched_board
+  mod
+  system
+}
+
 model Role {
   id              String           @id
   key             String           @unique
@@ -185,6 +197,9 @@ model User {
   readStates        ReadState[]
   drafts            Draft[]
   pollVotes         PollVote[]
+  notifications     Notification[] @relation("NotificationRecipient")
+  notificationsSent Notification[] @relation("NotificationActor")
+  notificationPrefs NotificationPreference[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -589,6 +604,37 @@ model PollVote {
   @@id([pollId, optionId, userId])
   @@index([pollId, userId])
   @@map("poll_votes")
+}
+
+model Notification {
+  id         String           @id
+  userId     String           @map("user_id")
+  user       User             @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  actorId    String?          @map("actor_id")
+  actor      User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  targetType String?          @map("target_type")
+  targetId   String?          @map("target_id")
+  data       Json?
+  groupKey   String?          @map("group_key")
+  readAt     DateTime?        @map("read_at") @db.Timestamptz(6)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, type])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId String           @map("user_id")
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   NotificationType
+  inApp  Boolean          @default(true) @map("in_app")
+  email  Boolean          @default(true) @map("email")
+  push   Boolean          @default(false) @map("push")
+
+  @@id([userId, type])
+  @@map("notification_preferences")
 }
 
 model UsernameHistory {

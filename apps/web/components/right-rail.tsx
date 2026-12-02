@@ -1,7 +1,8 @@
 import { Activity, TrendingUp, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Avatar, Card, CardContent, CardHeader, CardTitle } from "@netmekan/ui";
+import { Card, CardContent, CardHeader, CardTitle } from "@netmekan/ui";
 import { Link } from "@/i18n/navigation";
+import { PresenceCounter } from "./presence-counter";
 
 export async function RightRail() {
   const t = await getTranslations("Rail");
@@ -17,12 +18,7 @@ export async function RightRail() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div aria-hidden="true" className="flex -space-x-2">
-              <Avatar fallback="N" size="sm" />
-              <Avatar fallback="M" size="sm" />
-              <Avatar fallback="A" size="sm" />
-            </div>
-            <p className="text-sm text-[var(--text-muted)]">{t("onlineBody")}</p>
+            <PresenceCounter />
           </CardContent>
         </Card>
 

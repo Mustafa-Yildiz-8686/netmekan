@@ -3,36 +3,36 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 5: Realtime foundation and notifications, _next_
+**Current phase:** Phase 6: Moderation, trust levels and admin panel v1, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
 
-| Phase | Name                       | Status      | Lesson                                                   | Approved   |
-| ----- | -------------------------- | ----------- | -------------------------------------------------------- | ---------- |
-| 0     | Foundations                | ✅ complete | [Lesson 00](docs/learning/phase-00-foundations.md)       | autonomous |
-| 1     | Shell, design system, i18n | ✅ complete | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md) | autonomous |
-| 2     | Identity                   | ✅ complete | [Lesson 02](docs/learning/phase-02-identity.md)          | autonomous |
-| 3     | Profiles & media           | ✅ complete | [Lesson 03](docs/learning/phase-03-profiles-media.md)    | autonomous |
-| 4     | Forum + search v1          | ✅ complete | [Lesson 04](docs/learning/phase-04-forum-search.md)      | autonomous |
-| 5     | Realtime + notifications   | ⏳          | —                                                        | —          |
-| 6     | Moderation + admin         | ⏳          | —                                                        | —          |
-| 7     | Hardening, SEO, analytics  | ⏳          | —                                                        | —          |
-| 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                        | —          |
-| 9     | Chat                       | ⏳          | —                                                        | —          |
-| 10    | News & newsletter          | ⏳          | —                                                        | —          |
-| 11    | Sözlük + knowledge         | ⏳          | —                                                        | —          |
-| 12    | Polls & debate             | ⏳          | —                                                        | —          |
-| 13    | Games (single) + points    | ⏳          | —                                                        | —          |
-| 14    | Multiplayer games          | ⏳          | —                                                        | —          |
-| 15    | Cinema & watch parties     | ⏳          | —                                                        | —          |
-| 16    | AI bots                    | ⏳          | —                                                        | —          |
-| 17    | Marketplace & payments     | ⏳          | —                                                        | —          |
-| 18    | Learning & student hub     | ⏳          | —                                                        | —          |
-| 19    | Events & groups            | ⏳          | —                                                        | —          |
-| 20    | PWA push + Portal theme    | ⏳          | —                                                        | —          |
-| 21    | Dating (legal gate)        | ⏳          | —                                                        | —          |
-| 22    | Scale & advanced ops       | ⏳          | —                                                        | —          |
+| Phase | Name                       | Status      | Lesson                                                        | Approved   |
+| ----- | -------------------------- | ----------- | ------------------------------------------------------------- | ---------- |
+| 0     | Foundations                | ✅ complete | [Lesson 00](docs/learning/phase-00-foundations.md)            | autonomous |
+| 1     | Shell, design system, i18n | ✅ complete | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md)      | autonomous |
+| 2     | Identity                   | ✅ complete | [Lesson 02](docs/learning/phase-02-identity.md)               | autonomous |
+| 3     | Profiles & media           | ✅ complete | [Lesson 03](docs/learning/phase-03-profiles-media.md)         | autonomous |
+| 4     | Forum + search v1          | ✅ complete | [Lesson 04](docs/learning/phase-04-forum-search.md)           | autonomous |
+| 5     | Realtime + notifications   | ✅ complete | [Lesson 05](docs/learning/phase-05-realtime-notifications.md) | autonomous |
+| 6     | Moderation + admin         | ⏳          | —                                                             | —          |
+| 7     | Hardening, SEO, analytics  | ⏳          | —                                                             | —          |
+| 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                             | —          |
+| 9     | Chat                       | ⏳          | —                                                             | —          |
+| 10    | News & newsletter          | ⏳          | —                                                             | —          |
+| 11    | Sözlük + knowledge         | ⏳          | —                                                             | —          |
+| 12    | Polls & debate             | ⏳          | —                                                             | —          |
+| 13    | Games (single) + points    | ⏳          | —                                                             | —          |
+| 14    | Multiplayer games          | ⏳          | —                                                             | —          |
+| 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
+| 16    | AI bots                    | ⏳          | —                                                             | —          |
+| 17    | Marketplace & payments     | ⏳          | —                                                             | —          |
+| 18    | Learning & student hub     | ⏳          | —                                                             | —          |
+| 19    | Events & groups            | ⏳          | —                                                             | —          |
+| 20    | PWA push + Portal theme    | ⏳          | —                                                             | —          |
+| 21    | Dating (legal gate)        | ⏳          | —                                                             | —          |
+| 22    | Scale & advanced ops       | ⏳          | —                                                             | —          |
 
 ## Phase 0 tasks
 
@@ -522,6 +522,96 @@ seed:load`, check search timing, then clean with `LOAD_CLEAN=1`.
 10. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
     `pnpm test:e2e`; keyboard-only pass over `/tr/forum`, a thread and
     `/tr/forum/new`.
+
+_(Owner notes from manual testing; addressed first in the next session.)_
+
+## Phase 5 tasks
+
+- [x] Socket.IO gateway at `/ws` with cookie auth, Origin check, Redis adapter
+- [x] Rooms `user:{id}` / `thread:{id}`, join validation and per-socket limits
+- [x] Presence sorted set, heartbeat and right-rail live count
+- [x] Redis emitter for API/worker events; live `thread:post` banner
+- [x] Notification schema, preferences and retention job
+- [x] Triggers: reply, quote, mention, reaction, follow, watched thread
+- [x] Block/mute filtering, self-filter, in-app preference filter
+- [x] Bell with live unread count, latest dropdown, `/notifications` page,
+      `/me/notifications` preference matrix, mark all read
+- [x] Integration tests for notifications/blocks/preferences; manual socket test
+- [ ] Email delivery, digests, signed unsubscribe, `List-Unsubscribe` (deferred)
+- [ ] Notification grouping/batching UI (schema ready)
+- [ ] Outbox-driven fan-out (current fan-out is synchronous)
+- [ ] Push subscriptions (Phase 20)
+
+## Phase 5 report
+
+**What is built.**
+
+- Authenticated Socket.IO gateway at `/ws`, WebSocket-first with polling
+  fallback, Origin validation, session cookie lookup through `SessionService`,
+  `user:{id}` and `thread:{id}` rooms, thread join authorisation (held/deleted
+  content hidden), per-socket event limits.
+- Redis adapter for multi-instance fan-out and `RealtimePublisher` (Redis
+  emitter) for API/worker events. Live `thread:post` events drive a new-reply
+  banner on thread pages.
+- Presence via a Valkey sorted set with 30 s heartbeats, stale cleanup and live
+  count in the right rail.
+- Notification schema and preferences; triggers for reply, quote, mention,
+  reaction, follow and watched-thread subscribers. Blocks/mutes and self are
+  filtered; per-type in-app preference is respected.
+- Bell with live unread count and latest five, full `/notifications` page with
+  all/unread filter and cursor, `/me/notifications` matrix (in-app/email/push;
+  push disabled until Phase 20), mark-all-read.
+- Daily retention job deletes notifications older than 90 days.
+- Integration tests for reply/reaction/follow notifications, blocked mentions
+  and preference suppression; manual two-user socket test verified `thread:post`
+  and `notif:new` within the target latency.
+
+**Deviations from the plan.**
+
+- Notification fan-out is synchronous in the creating request (small fan-out),
+  not via the outbox/worker. Rows are durable and the API shape will not change
+  when this moves. Email delivery is deferred.
+- Notification grouping uses `group_key` in the schema but rows are not collapsed
+  yet.
+- Presence is a count, not a per-room list; typing indicators are deferred.
+- The realtime process exposes the standard health endpoint, not custom metrics
+  yet.
+
+**Known issues.**
+
+- S3: presence is approximate for tabs killed without a disconnect.
+- S3: realtime rate limits are per socket, not shared across instances.
+- S3: if Redis is unavailable, live events are lost (rows remain; bell resyncs on
+  reload).
+- S3: email notifications are not implemented, so mention/reply email
+  preferences currently only affect future delivery.
+- S4: two realtime instances share events via Redis, but there is no automated
+  multi-instance test yet.
+
+**Metrics.** 69 unit tests, 11 integration tests, 11 E2E tests, 578 translation
+keys, 10 migrations. Quality commands green on 2026-12-03.
+
+**Lesson:** [Phase 5 — Realtime, notifications and background work](docs/learning/phase-05-realtime-notifications.md).
+**ADR:** [0009 — Realtime foundation and notifications](docs/adr/0009-realtime-notifications.md).
+
+### Manual test checklist (owner, ~10 min)
+
+1. Log in as user A in a normal window and user B in a private window.
+2. Open the same thread in both. Reply from B; A's thread should show a “1 yeni
+   yanıt” banner within ~2 seconds, and A's bell count should increase.
+3. Open A's bell; the reply notification links to the post. Mark all read and
+   reload; the count stays zero.
+4. Block B from A's profile, then mention A from B; no notification should
+   appear.
+5. Open `/tr/me/notifications`; disable in-app replies. Reply again from B; the
+   bell should not change.
+6. Follow A from B; A receives a follow notification.
+7. Check the right rail online count; close one tab and watch it drop after the
+   heartbeat window.
+8. Stop the realtime process, reply, and confirm the page still works; restart
+   it and confirm the socket reconnects.
+9. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+   `pnpm test:e2e`; keyboard pass over the bell and notification pages.
 
 _(Owner notes from manual testing; addressed first in the next session.)_
 

@@ -17,6 +17,7 @@ import type {
 import { PrismaService } from "../../core/database/prisma.service.js";
 import { AuditService } from "../../core/security/audit.service.js";
 import { normalizeUsername } from "../../core/security/identity.util.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
 
 const ONLINE_WINDOW_MS = 5 * 60 * 1_000;
 
@@ -32,6 +33,7 @@ export class ProfilesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getProfile(viewerId: string | undefined, username: string): Promise<PublicProfile> {
@@ -171,11 +173,28 @@ export class ProfilesService {
       throw new ForbiddenException({ code: "social.blocked", message: "Bu işlem yapılamıyor." });
     }
 
+    const existing = await this.prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+      select: { followerId: true },
+    });
     await this.prisma.follow.upsert({
       where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
       create: { followerId: viewerId, followingId: targetId },
       update: {},
     });
+    if (!existing) {
+      const viewer = await this.prisma.user.findUnique({
+        where: { id: viewerId },
+        select: { displayName: true },
+      });
+      if (viewer) {
+        await this.notifications.notifyFollow({
+          actorId: viewerId,
+          actorName: viewer.displayName,
+          targetId,
+        });
+      }
+    }
     return { following: true };
   }
 

@@ -970,4 +970,200 @@ describe("identity flow with real Postgres and Valkey", () => {
       ),
     ).toBe(true);
   });
+
+  it("creates and filters notifications for replies, reactions, follows and blocks", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "notify pass 123",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "notify pass 123", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const ali = await createUser("notify-ali@example.com", "notifyali");
+    const veli = await createUser("notify-veli@example.com", "notifyveli");
+
+    const thread = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers: ali.headers,
+      payload: {
+        boardSlug: "yazilim",
+        title: "Bildirim entegrasyon konusu",
+        bodyMd: "Bildirimleri test ediyoruz.",
+        tags: [],
+      },
+    });
+    const threadId = (thread.json() as { publicId: string }).publicId;
+
+    const reply = await app.inject({
+      method: "POST",
+      url: `/api/v1/forum/threads/${threadId}/posts`,
+      headers: veli.headers,
+      payload: { bodyMd: "Bu bir bildirim yanıtı." },
+    });
+    expect(reply.statusCode).toBe(200);
+
+    const list = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications",
+      headers: { cookie: ali.headers.cookie },
+    });
+    const listBody = list.json() as {
+      items: Array<{ type: string; actor: { username: string } | null }>;
+      unreadCount: number;
+    };
+    expect(
+      listBody.items.some((item) => item.type === "reply" && item.actor?.username === "notifyveli"),
+    ).toBe(true);
+    expect(listBody.unreadCount).toBeGreaterThan(0);
+
+    const threadDetail = await app.inject({
+      method: "GET",
+      url: `/api/v1/forum/threads/${threadId}`,
+      headers: { cookie: ali.headers.cookie },
+    });
+    const firstPostId = (threadDetail.json() as { posts: Array<{ id: string }> }).posts[0]!.id;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/reactions",
+      headers: veli.headers,
+      payload: { targetType: "post", targetId: firstPostId, kind: "like" },
+    });
+    const afterReaction = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications?filter=unread",
+      headers: { cookie: ali.headers.cookie },
+    });
+    expect(
+      (afterReaction.json() as { items: Array<{ type: string }> }).items.some(
+        (item) => item.type === "reaction",
+      ),
+    ).toBe(true);
+
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${veli.id}/block`,
+      headers: ali.headers,
+      payload: {},
+    });
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/forum/threads/${threadId}/posts`,
+      headers: veli.headers,
+      payload: { bodyMd: "Engelden sonra @notifyali bahsetmesi." },
+    });
+    const afterBlockedMention = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications",
+      headers: { cookie: ali.headers.cookie },
+    });
+    expect(
+      (afterBlockedMention.json() as { items: Array<{ type: string }> }).items.some(
+        (item) => item.type === "mention",
+      ),
+    ).toBe(false);
+
+    await app.inject({
+      method: "DELETE",
+      url: `/api/v1/users/${veli.id}/block`,
+      headers: ali.headers,
+      payload: {},
+    });
+    const followAfterUnblock = await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${ali.id}/follow`,
+      headers: veli.headers,
+      payload: {},
+    });
+    expect(followAfterUnblock.statusCode, String(followAfterUnblock.body)).toBe(200);
+    const afterFollow = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications",
+      headers: { cookie: ali.headers.cookie },
+    });
+    expect(
+      (afterFollow.json() as { items: Array<{ type: string }> }).items.some(
+        (item) => item.type === "follow",
+      ),
+    ).toBe(true);
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/v1/me/notification-preferences",
+      headers: ali.headers,
+      payload: { preferences: { reply: { inApp: false } } },
+    });
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/forum/threads/${threadId}/posts`,
+      headers: veli.headers,
+      payload: { bodyMd: "Tercih kapatıldıktan sonra yanıt." },
+    });
+    const afterPreference = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications?filter=unread",
+      headers: { cookie: ali.headers.cookie },
+    });
+    const unreadTypes = (afterPreference.json() as { items: Array<{ type: string }> }).items.map(
+      (item) => item.type,
+    );
+    expect(unreadTypes.filter((type) => type === "reply").length).toBeLessThan(2);
+
+    const markRead = await app.inject({
+      method: "POST",
+      url: "/api/v1/notifications/read",
+      headers: ali.headers,
+      payload: { all: true },
+    });
+    expect(markRead.statusCode).toBe(200);
+    const count = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications/unread-count",
+      headers: { cookie: ali.headers.cookie },
+    });
+    expect(count.json()).toMatchObject({ count: 0 });
+  });
 });

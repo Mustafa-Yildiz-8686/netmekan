@@ -87,6 +87,7 @@ test("static pages render in Turkish and English", async ({ page }) => {
 });
 
 test("all shell and static pages pass axe", async ({ page }) => {
+  test.setTimeout(180_000);
   const routes = [
     "/tr",
     "/tr/about",
@@ -107,6 +108,8 @@ test("all shell and static pages pass axe", async ({ page }) => {
     "/tr/forum/b/yazilim",
     "/tr/forum/new",
     "/tr/search",
+    "/tr/notifications",
+    "/tr/me/notifications",
     "/en",
     "/en/faq",
     "/tr/nope",

@@ -78,7 +78,7 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 ## 6. Notifications
 
-`notifications` (id, user_id, type, actor_id, target_type, target_id, data jsonb, read_at, created_at; index (user_id, read_at, created_at desc)), `notification_deliveries` (notification_id, channel `email|push`, status, sent_at), `push_subscriptions` (id, user_id, endpoint, p256dh, auth, user_agent, created_at).
+`notifications` (id, user_id, type (`reply`,`quote`,`mention`,`reaction`,`follow`,`watched_thread`,`watched_board`,`mod`,`system`), actor_id, target_type, target_id, data jsonb, group_key, read_at, created_at; index (user_id, read_at, created_at desc)), `notification_preferences` (user_id, type, in_app, email, push; PK user+type), `notification_deliveries` (notification_id, channel `email|push`, status, sent_at), `push_subscriptions` (id, user_id, endpoint, p256dh, auth, user_agent, created_at). Phase 5 implements notifications and preferences; email/push delivery and grouping come later.
 
 ## 7. Moderation and admin
 

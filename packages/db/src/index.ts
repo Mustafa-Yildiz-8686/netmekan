@@ -26,6 +26,8 @@ export type {
   Poll,
   PollOption,
   PollVote,
+  Notification,
+  NotificationPreference,
 } from "./generated/prisma/client";
 
 /**

@@ -10,6 +10,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
 import { MediaModule } from "./modules/media/media.module.js";
+import { NotificationsModule } from "./modules/notifications/notifications.module.js";
 import { ProfilesModule } from "./modules/profiles/profiles.module.js";
 
 @Module({
@@ -26,6 +27,7 @@ import { ProfilesModule } from "./modules/profiles/profiles.module.js";
     ProfilesModule,
     MediaModule,
     ForumModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}
