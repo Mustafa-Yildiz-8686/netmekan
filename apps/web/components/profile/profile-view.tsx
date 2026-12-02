@@ -17,10 +17,16 @@ function initials(name: string): string {
     .toLocaleUpperCase("tr-TR");
 }
 
-export function ProfileView({ username }: { username: string }) {
+export function ProfileView({
+  username,
+  initial,
+}: {
+  username: string;
+  initial?: PublicProfile | null;
+}) {
   const t = useTranslations("Profile");
   const locale = useLocale();
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [profile, setProfile] = useState<PublicProfile | null>(initial ?? null);
   const [error, setError] = useState<ApiFailure | null>(null);
   const [pending, setPending] = useState(false);
 

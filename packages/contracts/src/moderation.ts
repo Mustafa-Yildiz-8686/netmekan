@@ -150,6 +150,22 @@ export const AdminDashboardResponseSchema = z.object({
 });
 export type AdminDashboardResponse = z.infer<typeof AdminDashboardResponseSchema>;
 
+export const DailyMetricViewSchema = z.object({
+  date: z.string(),
+  usersNew: z.number().int(),
+  usersActive: z.number().int(),
+  threads: z.number().int(),
+  posts: z.number().int(),
+  reportsOpen: z.number().int(),
+  sanctions: z.number().int(),
+});
+export type DailyMetricView = z.infer<typeof DailyMetricViewSchema>;
+
+export const AdminMetricsResponseSchema = z.object({
+  items: z.array(DailyMetricViewSchema),
+});
+export type AdminMetricsResponse = z.infer<typeof AdminMetricsResponseSchema>;
+
 export const AdminUserQuerySchema = z.object({
   q: z.string().max(120).optional(),
   cursor: z.string().max(64).optional(),

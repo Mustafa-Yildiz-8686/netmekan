@@ -82,6 +82,16 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
         opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
       },
     );
+
+    await this.queue.upsertJobScheduler(
+      "daily-metrics",
+      { every: 24 * 60 * 60 * 1_000 },
+      {
+        name: "daily-metrics",
+        data: {},
+        opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
+      },
+    );
     this.logger.log("BullMQ worker started; maintenance jobs enqueued");
   }
 
@@ -108,7 +118,37 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`Deleted ${result.count} notifications older than 90 days`);
       return;
     }
+    if (job.name === "daily-metrics") {
+      await this.snapshotDailyMetrics();
+      return;
+    }
     this.logger.warn(`No processor registered for job "${job.name}"`);
+  }
+
+  private async snapshotDailyMetrics(): Promise<void> {
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1_000);
+    const [usersNew, usersActive, threads, posts, reportsOpen, sanctions] = await Promise.all([
+      this.prisma.user.count({ where: { createdAt: { gte: start, lt: end } } }),
+      this.prisma.user.count({ where: { lastSeenAt: { gte: start, lt: end } } }),
+      this.prisma.thread.count({ where: { createdAt: { gte: start, lt: end }, deletedAt: null } }),
+      this.prisma.post.count({ where: { createdAt: { gte: start, lt: end }, deletedAt: null } }),
+      this.prisma.report.count({ where: { status: { in: ["open", "triaged"] } } }),
+      this.prisma.sanction.count({
+        where: {
+          revokedAt: null,
+          type: { in: ["mute", "suspension", "ban"] },
+          OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+        },
+      }),
+    ]);
+    await this.prisma.dailyMetric.upsert({
+      where: { date: start },
+      create: { date: start, usersNew, usersActive, threads, posts, reportsOpen, sanctions },
+      update: { usersNew, usersActive, threads, posts, reportsOpen, sanctions },
+    });
+    this.logger.log("Daily metrics snapshot written");
   }
 
   private async purgeDeletedAccounts(): Promise<void> {

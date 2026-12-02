@@ -258,6 +258,45 @@ lesson.
 | **Transparency report** | Public aggregate moderation statistics.                          | Later.                                         | 06     |
 | **Feature flag**        | Runtime on/off switch for a module/experiment.                   | `feature_flags`, admin toggle.                 | 06     |
 
+## Production readiness (Phase 7)
+
+| Term                     | Definition                                           | In netmekan                            | Lesson |
+| ------------------------ | ---------------------------------------------------- | -------------------------------------- | ------ |
+| **CSP**                  | Browser policy restricting resource origins.         | Enforced in `proxy.ts`.                | 07     |
+| **Nonce**                | Per-request random value authorising inline scripts. | Next scripts + JSON-LD.                | 07     |
+| **`strict-dynamic`**     | CSP mode trusting scripts loaded by nonced scripts.  | Script chunks.                         | 07     |
+| **Report-Only**          | CSP mode that reports but does not block.            | Used in Phases 1–6.                    | 07     |
+| **HSTS**                 | Header forcing HTTPS for a period.                   | Production only.                       | 07     |
+| **`nosniff`**            | Stops MIME sniffing.                                 | All responses.                         | 07     |
+| **Clickjacking**         | Framing a site to trick clicks.                      | `X-Frame-Options` + `frame-ancestors`. | 07     |
+| **Permissions-Policy**   | Disables browser APIs per origin.                    | Camera/mic/geolocation off.            | 07     |
+| **ASVS**                 | OWASP Application Security Verification Standard.    | Checklist in docs/security.            | 07     |
+| **OWASP Top 10**         | Common web risk categories.                          | Mapped in lesson.                      | 07     |
+| **Dependency audit**     | Checking packages for known vulnerabilities.         | `pnpm audit` + overrides.              | 07     |
+| **SEO**                  | Making pages discoverable/indexable.                 | Metadata, sitemap, robots.             | 07     |
+| **robots.txt**           | Crawler instructions.                                | Environment-aware route.               | 07     |
+| **Sitemap**              | List of canonical URLs for crawlers.                 | `app/sitemap.ts`.                      | 07     |
+| **Canonical**            | Preferred URL for a page.                            | Metadata alternates.                   | 07     |
+| **hreflang**             | Language/region alternates for a URL.                | tr/en pairs.                           | 07     |
+| **JSON-LD**              | Structured data in a script tag.                     | Thread/Profile/WebSite.                | 07     |
+| **Open Graph**           | Metadata for link previews.                          | OG image route.                        | 07     |
+| **LCP**                  | Largest Contentful Paint.                            | Performance target.                    | 07     |
+| **INP**                  | Interaction to Next Paint.                           | Performance target.                    | 07     |
+| **CLS**                  | Cumulative Layout Shift.                             | Performance target.                    | 07     |
+| **Core Web Vitals**      | Google's UX metrics (LCP/INP/CLS).                   | Lighthouse.                            | 07     |
+| **Lighthouse**           | Automated performance/a11y/SEO audit.                | Local production build.                | 07     |
+| **Cookieless analytics** | Counting visits without persistent identifiers.      | Umami plan + daily_metrics.            | 07     |
+| **Daily metric**         | A per-day aggregate row.                             | `daily_metrics`.                       | 07     |
+| **Prometheus**           | Metrics format/scraper.                              | `/metrics` text.                       | 07     |
+| **RPO / RTO**            | Max data loss / recovery time.                       | Backup runbook.                        | 07     |
+| **Restore drill**        | Restoring a backup to prove it works.                | `restore-drill.sh`.                    | 07     |
+| **PWA**                  | Installable web app with offline support.            | Manifest + service worker.             | 07     |
+| **Manifest**             | JSON describing app name/icons/display.              | `manifest.ts`.                         | 07     |
+| **Service worker**       | Background script intercepting fetches.              | `public/sw.js`.                        | 07     |
+| **Offline fallback**     | A page shown when the network fails.                 | `/[locale]/offline`.                   | 07     |
+| **security.txt**         | Standard vulnerability-contact file.                 | `public/.well-known`.                  | 07     |
+| **KVKK**                 | Turkish data protection law.                         | Privacy draft ⚖️.                      | 02/07  |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

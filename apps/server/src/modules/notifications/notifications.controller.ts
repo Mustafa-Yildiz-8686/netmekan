@@ -12,7 +12,7 @@ import {
   type UpdateNotificationPreferences,
 } from "@netmekan/contracts";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
-import { RequirePermission } from "../../core/security/auth.decorators.js";
+import { Public, RequirePermission } from "../../core/security/auth.decorators.js";
 import { NotificationsService } from "./notifications.service.js";
 
 @Controller()
@@ -28,10 +28,11 @@ export class NotificationsController {
     return this.notifications.list(request.auth!.user.id, query);
   }
 
-  @RequirePermission("user:read")
+  @Public()
   @Get("notifications/unread-count")
   async unread(@Req() request: FastifyRequest): Promise<UnreadCountResponse> {
-    return { count: await this.notifications.unreadCount(request.auth!.user.id) };
+    if (!request.auth) return { count: 0 };
+    return { count: await this.notifications.unreadCount(request.auth.user.id) };
   }
 
   @RequirePermission("user:update")

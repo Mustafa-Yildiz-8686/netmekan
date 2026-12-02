@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ToastProvider } from "@netmekan/ui";
 import { MobileNav } from "@/components/mobile-nav";
 import { RealtimeProvider } from "@/components/realtime-provider";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { RightRail } from "@/components/right-rail";
 import { SideRail } from "@/components/side-rail";
 import { SiteFooter } from "@/components/site-footer";
@@ -46,6 +47,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     Common: messages.Common,
     Nav: messages.Nav,
     Theme: messages.Theme,
+    Rail: messages.Rail,
     A11y: messages.A11y,
     Errors: messages.Errors,
     Auth: messages.Auth,
@@ -83,6 +85,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <SiteFooter />
             <MobileNav />
           </div>
+          <ServiceWorkerRegister />
         </RealtimeProvider>
       </ToastProvider>
     </NextIntlClientProvider>

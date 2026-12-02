@@ -61,6 +61,13 @@ async function bootstrap(): Promise<void> {
   server.addHook("onRequest", async (request, reply) => {
     reply.header("x-request-id", request.id);
   });
+  server.addHook("onSend", async (_request, reply) => {
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "strict-origin-when-cross-origin");
+    reply.header("x-frame-options", "DENY");
+    reply.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    reply.header("cross-origin-opener-policy", "same-origin");
+  });
 
   await app.listen({ port: config.apiPort, host: "0.0.0.0" });
   logger.log(`API listening on http://localhost:${config.apiPort}`);

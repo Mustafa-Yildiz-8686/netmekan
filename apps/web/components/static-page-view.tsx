@@ -74,7 +74,13 @@ export async function StaticPageView({ slug }: { slug: StaticSlug }) {
       ) : null}
 
       {slug !== "contact" && slug !== "status" ? (
-        <p className="mt-6 text-base leading-7 text-[var(--text)]">{t(page.bodyKey)}</p>
+        <div className="mt-6 space-y-4 text-base leading-7 text-[var(--text)]">
+          {t(page.bodyKey)
+            .split("\n\n")
+            .map((paragraph) => (
+              <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+            ))}
+        </div>
       ) : null}
     </article>
   );

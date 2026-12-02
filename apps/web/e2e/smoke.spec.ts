@@ -110,6 +110,7 @@ test("all shell and static pages pass axe", async ({ page }) => {
     "/tr/search",
     "/tr/notifications",
     "/tr/me/notifications",
+    "/tr/legal/5651",
     "/en",
     "/en/faq",
     "/tr/nope",
@@ -135,6 +136,25 @@ test("404 keeps the locale and returns a real 404 status", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   await expect(page.getByRole("heading", { level: 1, name: "Burada bir şey yok" })).toBeVisible();
+});
+
+test("security headers are enforced and PWA routes exist", async ({ request }) => {
+  const response = await request.get("/tr");
+  const headers = response.headers();
+  expect(headers["content-security-policy"]).toContain("script-src");
+  expect(headers["content-security-policy-report-only"]).toBeUndefined();
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["permissions-policy"]).toContain("geolocation=()");
+
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  expect(await manifest.text()).toContain('"name":"netmekan"');
+
+  const securityTxt = await request.get("/.well-known/security.txt");
+  expect(securityTxt.ok()).toBe(true);
+  expect(await securityTxt.text()).toContain("Contact:");
 });
 
 test("web health endpoint answers as JSON", async ({ request }) => {

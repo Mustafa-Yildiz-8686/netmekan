@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 7: Hardening, SEO, analytics, legal pages, PWA basics, _next_
+**Current phase:** Phase 8: Deploy and operate → PUBLIC LAUNCH, _blocked on owner infrastructure_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -17,7 +17,7 @@
 | 4     | Forum + search v1          | ✅ complete | [Lesson 04](docs/learning/phase-04-forum-search.md)           | autonomous |
 | 5     | Realtime + notifications   | ✅ complete | [Lesson 05](docs/learning/phase-05-realtime-notifications.md) | autonomous |
 | 6     | Moderation + admin         | ✅ complete | [Lesson 06](docs/learning/phase-06-moderation-admin.md)       | autonomous |
-| 7     | Hardening, SEO, analytics  | ⏳          | —                                                             | —          |
+| 7     | Hardening, SEO, analytics  | ✅ complete | [Lesson 07](docs/learning/phase-07-production-readiness.md)   | autonomous |
 | 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                             | —          |
 | 9     | Chat                       | ⏳          | —                                                             | —          |
 | 10    | News & newsletter          | ⏳          | —                                                             | —          |
@@ -709,22 +709,120 @@ keys, 11 migrations. Quality commands green on 2026-12-03.
 
 _(Owner notes from manual testing; addressed first in the next session.)_
 
+## Phase 7 tasks
+
+- [x] Enforce CSP with nonces; security headers + E2E header test
+- [x] `security.txt`, dependency overrides and high-severity audit gate
+- [x] ASVS L2 checklist and known-gaps file
+- [x] `/metrics` Prometheus endpoint + daily metrics job/admin table
+- [x] robots.txt, sitemap with hreflang, canonical metadata, noindex private pages
+- [x] JSON-LD for home/profiles (threads already), default OG image
+- [x] PWA manifest, icons, offline page, service worker registration
+- [x] Legal drafts: privacy, terms, rules, cookies, security, accessibility, 5651
+- [x] Public 5651 request form with rate limit
+- [x] Backup + restore scripts; successful restore drill; runbook
+- [x] Lighthouse/performance notes and lesson 07
+- [ ] Umami and error tracker (owner accounts/infrastructure)
+- [ ] ZAP full scan and securityheaders.com grade after deployment
+- [ ] Lighthouse CI on the deployed environment
+- [ ] Admin 2FA enforcement (launch checklist gap)
+- [ ] Final legal approval ⚖️
+
+## Phase 7 report
+
+**What is built.**
+
+- CSP enforced with a per-request nonce, `strict-dynamic`, `object-src 'none'`,
+  `frame-ancestors 'none'`, `base-uri 'self'` and the report collector. Security
+  headers asserted by E2E; HSTS only in production.
+- Dependency overrides for `ws` and `effect`; `pnpm audit --audit-level high`
+  passes (3 moderate findings remain, documented).
+- `security.txt`, ASVS L2 checklist with statuses and known gaps.
+- `/api/v1/metrics` Prometheus text (optional bearer token), daily metrics table
+  and worker snapshot job, admin metrics table.
+- Environment-aware robots, sitemap with static/board/thread URLs and hreflang,
+  canonical metadata, noindex on private/search routes, WebSite/ProfilePage
+  JSON-LD and a default OG image.
+- PWA: manifest, 192/512/maskable icons, apple touch icon, offline page,
+  production-only service worker caching offline/static assets.
+- Legal drafts (privacy, terms, rules, cookies, security, accessibility, 5651)
+  with explicit DRAFT notices, paragraph rendering, and a rate-limited public
+  5651 intake form.
+- Backup/restore scripts with a successful local drill (users/threads restored),
+  backup retention, `.gitignore` for dumps and a production runbook.
+- Phase 7 lesson and ADR.
+
+**Deviations from the plan.**
+
+- Umami, error tracking (Sentry/GlitchTip) and Lighthouse CI need external
+  accounts/infrastructure; the internal metrics seam and docs are in place.
+- ZAP full scan and securityheaders.com grading require a deployed URL.
+- Service worker intentionally caches only static assets + offline page; no
+  authenticated/API caching.
+- Admin 2FA enforcement remains open (see known issues).
+
+**Known issues.**
+
+- S2: admin 2FA is not enforced yet (launch blocker).
+- S3: 3 moderate dependency advisories remain (high/critical clean).
+- S3: legal texts are drafts and need ⚖️ owner/lawyer review.
+- S3: `security.txt` uses placeholder domain/email until the domain is chosen.
+- S3: Lighthouse numbers are not automated; run manually on a production build.
+- S4: service worker registration is production-only, so local dev does not
+  exercise it by default.
+
+**Metrics.** 69 unit tests, 12 integration tests, 12 E2E tests, 666 translation
+keys, 12 migrations. Quality commands green on 2026-12-03. Backup drill:
+users/threads restored successfully. Lighthouse 13.7 (production build, mobile):
+home 98/100/100, thread 90/100/100, profile 97/100/100 for
+performance/accessibility/best-practices; SEO is 58–66 locally because robots
+intentionally disallows indexing outside production. ZAP baseline: 0 failures,
+13 warnings (dev CSP wildcard, dev bundles, optional COEP).
+
+**Lesson:** [Phase 7 — Production readiness](docs/learning/phase-07-production-readiness.md).
+**ADR:** [0011 — Launch hardening, SEO, analytics and PWA scope](docs/adr/0011-launch-hardening.md).
+
+### Manual test checklist (owner, ~15 min)
+
+1. `curl -sI http://localhost:3000/tr` and confirm `content-security-policy`
+   (not Report-Only), `x-frame-options`, `nosniff`, referrer and permissions
+   policies.
+2. Open the site and check DevTools Console has no CSP violations; navigate the
+   forum, notifications, settings and admin.
+3. Open `/robots.txt` and `/sitemap.xml`; confirm private routes are absent and
+   board/thread URLs are present.
+4. Open a thread source and find `DiscussionForumPosting` JSON-LD; open a
+   profile and find `ProfilePage`.
+5. Open `/manifest.webmanifest`; install the PWA from the browser menu (production
+   build). Turn the network off and navigate: the offline page appears.
+6. Open `/tr/legal/5651`; submit a request and confirm it appears in
+   `/tr/admin/legal`.
+7. Run `pnpm audit --audit-level high`; confirm no high/critical findings.
+8. Run `./infra/scripts/backup.sh` and `./infra/scripts/restore-drill.sh`;
+   confirm the row counts.
+9. `curl -s http://localhost:4000/api/v1/metrics | head` and check the gauges.
+10. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e`; run Lighthouse on `/tr`, a thread and a profile.
+
+_(Owner notes from manual testing; addressed first in the next session.)_
+
 ## Owner feedback
 
 _(Owner notes from manual testing; addressed first in the next session.)_
 
 ## Known issues / deferred items
 
-| Severity | Item                                                                          | Status              |
-| -------- | ----------------------------------------------------------------------------- | ------------------- |
-| S2       | Passkeys (Phase 2b) are not implemented                                       | scheduled 2b        |
-| S3       | Real Turnstile widget and CAPTCHA UI after failed logins                      | before launch       |
-| S3       | HIBP is off by default and fails open                                         | enable after review |
-| S3       | ZAP baseline not automated                                                    | launch readiness    |
-| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted            |
-| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner    |
-| S3       | CSP is Report-Only; enforcement in Phase 7                                    | scheduled           |
-| S3       | Outbox relay logs only; real dispatch in Phase 4/5                            | scheduled           |
-| S3       | Lighthouse accessibility not automated yet                                    | Phase 7             |
-| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8             |
-| S4       | 404 depends on experimental `globalNotFound`                                  | revisit             |
+| Severity | Item                                                                          | Status           |
+| -------- | ----------------------------------------------------------------------------- | ---------------- |
+| S2       | Admin 2FA is not enforced yet                                                 | launch blocker   |
+| S2       | Legal texts are drafts and need owner/lawyer review                           | owner ⚖️         |
+| S3       | Real Turnstile widget and CAPTCHA UI after failed logins                      | before launch    |
+| S3       | Umami, error tracker, ZAP/Lighthouse CI need external infrastructure          | Phase 8/22       |
+| S3       | 3 moderate dependency advisories remain (high/critical clean)                 | tracked          |
+| S3       | `security.txt`/sitemap use placeholder domain until the domain is chosen      | owner Q2         |
+| S3       | Passkeys (Phase 2b) are not implemented                                       | scheduled 2b     |
+| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted         |
+| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner |
+| S3       | Outbox relay logs only; notification fan-out is synchronous                   | Phase 8/22       |
+| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8          |
+| S4       | 404 depends on experimental `globalNotFound`                                  | revisit          |

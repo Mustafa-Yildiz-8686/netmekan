@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { pageMetadata } from "@/lib/metadata";
+import { LegalRequestForm } from "@/components/legal-request-form";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -32,7 +33,14 @@ export default async function Legal5651Page() {
       >
         <strong className="font-semibold">{common("draft")}:</strong> {t("draftNotice")}
       </div>
-      <p className="mt-6 text-base leading-7">{t("placeholder")}</p>
+      <div className="mt-6 space-y-4 text-base leading-7">
+        {t("legal5651Body")
+          .split("\n\n")
+          .map((paragraph) => (
+            <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+          ))}
+      </div>
+      <LegalRequestForm />
     </article>
   );
 }

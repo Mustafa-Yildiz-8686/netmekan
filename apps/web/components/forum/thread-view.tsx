@@ -17,19 +17,25 @@ const REACTIONS: Array<{ kind: ReactionKind; emoji: string; key: string }> = [
   { kind: "disagree", emoji: "🤔", key: "reactDisagree" },
 ];
 
-export function ThreadView({ publicId }: { publicId: string }) {
+export function ThreadView({
+  publicId,
+  initial,
+}: {
+  publicId: string;
+  initial?: ThreadDetailResponse | null;
+}) {
   const t = useTranslations("Forum");
   const tAuth = useTranslations("Auth");
   const locale = useLocale();
-  const [detail, setDetail] = useState<ThreadDetailResponse | null>(null);
-  const [page, setPage] = useState(1);
+  const [detail, setDetail] = useState<ThreadDetailResponse | null>(initial ?? null);
+  const [page, setPage] = useState(initial?.page ?? 1);
   const [body, setBody] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [held, setHeld] = useState(false);
   const [pollSelection, setPollSelection] = useState<string[]>([]);
-  const [poll, setPoll] = useState<PollView | null>(null);
+  const [poll, setPoll] = useState<PollView | null>(initial?.poll ?? null);
   const [unauthenticated, setUnauthenticated] = useState(false);
   const [newReplies, setNewReplies] = useState(0);
   const { socket } = useRealtime();

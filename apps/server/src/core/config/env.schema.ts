@@ -79,6 +79,7 @@ export const envSchema = z.object({
   S3_SECRET_KEY: z.string().optional(),
 
   QUEUE_PREFIX: z.string().default("netmekan"),
+  METRICS_TOKEN: z.string().min(16).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -445,7 +445,14 @@ export class ModerationService {
     });
   }
 
-  async createLegalRequest(input: LegalRequestCreate): Promise<{ id: string }> {
+  async createLegalRequest(input: LegalRequestCreate, ip: string): Promise<{ id: string }> {
+    const limit = await this.rateLimiter.consume(`legal:${ip}`, 5, 3_600);
+    if (!limit.allowed) {
+      throw new HttpException(
+        { code: "moderation.rate_limited", message: "Çok fazla talep gönderildi." },
+        429,
+      );
+    }
     const request = await this.prisma.legalRequest.create({
       data: {
         id: uuidv7(),

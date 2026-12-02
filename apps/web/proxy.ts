@@ -5,6 +5,7 @@ import { routing } from "./i18n/routing";
 const handleI18nRouting = createMiddleware(routing);
 
 function buildCsp(nonce: string, isDevelopment: boolean): string {
+  const devLike = isDevelopment || process.env.APP_ENV === "development";
   const scriptSrc = [
     "'self'",
     `'nonce-${nonce}'`,
@@ -17,7 +18,7 @@ function buildCsp(nonce: string, isDevelopment: boolean): string {
   const connectSrc = [
     "'self'",
     "https://challenges.cloudflare.com",
-    isDevelopment ? "ws: http://localhost:*" : "",
+    devLike ? "ws: http://localhost:* http://localhost:*" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -65,7 +66,7 @@ export default function proxy(request: NextRequest): NextResponse {
 
   const response = handleI18nRouting(requestWithNonce);
 
-  response.headers.set("Content-Security-Policy-Report-Only", csp);
+  response.headers.set("Content-Security-Policy", csp);
   response.headers.set("x-nonce", nonce);
   response.headers.set("x-locale", locale);
   response.headers.set("X-Content-Type-Options", "nosniff");

@@ -77,4 +77,10 @@ export class AdminController {
   ): Promise<AuditLogResponse> {
     return this.admin.auditLog(request.auth!, cursor);
   }
+
+  @RequirePermission("user:read")
+  @Get("admin/metrics")
+  metrics(@Req() request: FastifyRequest): Promise<{ items: unknown[] }> {
+    return this.admin.metrics(request.auth!);
+  }
 }

@@ -3,13 +3,13 @@ import { headers } from "next/headers";
 import type { ThreadDetailResponse } from "@netmekan/contracts";
 import { ThreadView } from "@/components/forum/thread-view";
 
-type Props = { params: Promise<{ publicId: string }> };
+type Props = { params: Promise<{ publicId: string; locale: string }> };
 
-async function loadThread(publicId: string): Promise<ThreadDetailResponse | null> {
+async function loadThread(publicId: string, locale: string): Promise<ThreadDetailResponse | null> {
   const api = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
   try {
     const response = await fetch(
-      `${api}/api/v1/forum/threads/${encodeURIComponent(publicId)}?locale=tr`,
+      `${api}/api/v1/forum/threads/${encodeURIComponent(publicId)}?locale=${locale}`,
       { next: { revalidate: 30 } },
     );
     if (!response.ok) return null;
@@ -20,8 +20,8 @@ async function loadThread(publicId: string): Promise<ThreadDetailResponse | null
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { publicId } = await params;
-  const detail = await loadThread(publicId);
+  const { publicId, locale } = await params;
+  const detail = await loadThread(publicId, locale);
   if (!detail) return { title: "Forum" };
   return {
     title: detail.thread.title,
@@ -31,8 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ThreadPage({ params }: Props) {
-  const { publicId } = await params;
-  const detail = await loadThread(publicId);
+  const { publicId, locale } = await params;
+  const detail = await loadThread(publicId, locale);
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   const jsonLd = detail
@@ -74,7 +74,7 @@ export default async function ThreadPage({ params }: Props) {
           }}
         />
       ) : null}
-      <ThreadView publicId={publicId} />
+      <ThreadView publicId={publicId} initial={detail} />
     </>
   );
 }

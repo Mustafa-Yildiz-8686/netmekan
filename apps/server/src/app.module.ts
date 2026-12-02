@@ -3,6 +3,7 @@ import { InfrastructureModule } from "./core/infrastructure.module.js";
 import { createAppLoggerModule } from "./core/logger/logger.module.js";
 import { FeatureFlagsModule } from "./core/feature-flags/feature-flags.module.js";
 import { HealthModule } from "./core/health/health.module.js";
+import { MetricsModule } from "./core/metrics/metrics.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
@@ -22,6 +23,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     InfrastructureModule,
     FeatureFlagsModule,
     HealthModule,
+    MetricsModule,
     OutboxModule,
     SecurityModule,
     MailModule,

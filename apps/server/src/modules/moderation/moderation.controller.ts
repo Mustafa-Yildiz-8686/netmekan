@@ -126,8 +126,9 @@ export class ModerationController {
   @HttpCode(200)
   legalRequest(
     @Body(new ZodValidationPipe(LegalRequestCreateSchema)) input: LegalRequestCreate,
+    @Req() request: FastifyRequest,
   ): Promise<{ id: string }> {
-    return this.moderation.createLegalRequest(input);
+    return this.moderation.createLegalRequest(input, request.ip);
   }
 
   @RequirePermission("post:moderate")

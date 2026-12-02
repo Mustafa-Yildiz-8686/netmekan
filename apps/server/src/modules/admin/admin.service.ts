@@ -230,6 +230,38 @@ export class AdminService {
     return this.flags(auth);
   }
 
+  async metrics(
+    auth: RequestAuth,
+    days = 30,
+  ): Promise<{
+    items: Array<{
+      date: string;
+      usersNew: number;
+      usersActive: number;
+      threads: number;
+      posts: number;
+      reportsOpen: number;
+      sanctions: number;
+    }>;
+  }> {
+    this.assertAdmin(auth);
+    const items = await this.prisma.dailyMetric.findMany({
+      orderBy: { date: "desc" },
+      take: Math.min(Math.max(days, 1), 365),
+    });
+    return {
+      items: items.map((metric) => ({
+        date: metric.date.toISOString().slice(0, 10),
+        usersNew: metric.usersNew,
+        usersActive: metric.usersActive,
+        threads: metric.threads,
+        posts: metric.posts,
+        reportsOpen: metric.reportsOpen,
+        sanctions: metric.sanctions,
+      })),
+    };
+  }
+
   async auditLog(auth: RequestAuth, cursor?: string): Promise<AuditLogResponse> {
     this.assertAdmin(auth);
     const items = await this.prisma.auditLog.findMany({

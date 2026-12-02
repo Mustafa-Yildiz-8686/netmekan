@@ -781,6 +781,19 @@ model UserBadge {
   @@map("user_badges")
 }
 
+model DailyMetric {
+  date        DateTime @id @db.Date
+  usersNew    Int      @default(0) @map("users_new")
+  usersActive Int      @default(0) @map("users_active")
+  threads     Int      @default(0)
+  posts       Int      @default(0)
+  reportsOpen Int      @default(0) @map("reports_open")
+  sanctions   Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("daily_metrics")
+}
+
 model Notification {
   id         String           @id
   userId     String           @map("user_id")

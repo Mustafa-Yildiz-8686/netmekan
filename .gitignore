@@ -44,3 +44,6 @@ Thumbs.db
 
 # Docker
 infra/compose/data/
+
+# Local database backups
+/backups/

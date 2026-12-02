@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import {
   ForumLatestResponseSchema,
   HealthResponseSchema,
@@ -59,6 +60,20 @@ export default async function HomePage({ params }: Props) {
   const apiState = health.ok ? "up" : health.reachable ? "down" : "unknown";
   const readyState =
     readiness.data?.status === "ready" ? "up" : readiness.reachable ? "down" : "unknown";
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "netmekan",
+    url: `/${locale}`,
+    inLanguage: locale,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `/${locale}/search?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
 
   function formatUptime(seconds: number | undefined): string {
     if (seconds === undefined) return "—";
@@ -71,6 +86,13 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <div className="space-y-10">
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteJsonLd).replaceAll("<", "\\u003c"),
+        }}
+      />
       <section aria-labelledby="welcome-heading" className="max-w-2xl">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
           {t("eyebrow")}
