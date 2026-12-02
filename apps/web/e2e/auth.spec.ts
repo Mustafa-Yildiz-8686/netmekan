@@ -81,6 +81,21 @@ test("register, verify email, log in, show the session and log out", async ({
   await page.getByRole("button", { name: "Ara", exact: true }).click();
   await expect(page.getByText(`@${username}`).first()).toBeVisible();
 
+  const threadTitle = `E2E forum konusu ${suffix}`;
+  await page.goto("/tr/forum/b/yazilim");
+  await page.getByRole("link", { name: "Yeni konu", exact: true }).click();
+  await page.getByLabel("Başlık").fill(threadTitle);
+  await page.getByLabel("İçerik").fill("Bu bir **E2E** forum gönderisidir.");
+  await page.getByRole("button", { name: "Konuyu aç" }).click();
+  await expect(page).toHaveURL(/\/tr\/forum\/t\/[a-z0-9]+/);
+  await expect(page.getByRole("heading", { level: 1, name: threadTitle })).toBeVisible();
+  await page.locator('textarea[name="reply"]').fill("E2E yanıtı.");
+  await page.getByRole("button", { name: "Yanıtı gönder" }).click();
+  await expect(page.getByText("E2E yanıtı.")).toBeVisible();
+
+  await page.goto(`/tr/search?q=${encodeURIComponent("E2E forum")}`);
+  await expect(page.getByRole("link", { name: /E2E forum konusu/ }).first()).toBeVisible();
+
   await page.goto("/tr");
   await page.getByRole("button", { name: "Çıkış yap" }).click();
   await expect(page).toHaveURL(/\/tr$/);

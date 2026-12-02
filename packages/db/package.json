@@ -25,6 +25,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
     "seed": "tsx prisma/seed.ts",
+    "seed:load": "tsx prisma/seed-load.ts",
     "studio": "prisma studio",
     "clean": "rm -rf dist .tsbuildinfo src/generated",
     "postinstall": "prisma generate"

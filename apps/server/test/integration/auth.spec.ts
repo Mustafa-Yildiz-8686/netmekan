@@ -787,4 +787,187 @@ describe("identity flow with real Postgres and Valkey", () => {
     });
     expect(members.json()).toMatchObject({ items: [] });
   });
+
+  it("creates threads, replies, polls and search results through the forum API", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "forum@example.com",
+        username: "forumuser",
+        password: "forum pass 123",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const verifyToken = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: verifyToken },
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "forumuser", password: "forum pass 123", rememberMe: false },
+    });
+    expect(login.statusCode).toBe(200);
+    const body = login.json() as { csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const headers = {
+      cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+      origin: ORIGIN,
+      "x-csrf-token": body.csrfToken,
+      "content-type": "application/json",
+    };
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers,
+      payload: {
+        boardSlug: "yazilim",
+        title: "Forum entegrasyon testi",
+        bodyMd: "Merhaba **dünya**, bu bir @owner bahsidir.",
+        tags: ["test"],
+        poll: {
+          question: "Hangisi?",
+          options: ["Bir", "İki"],
+          isMultiple: false,
+          isAnonymous: false,
+        },
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    const thread = created.json() as { publicId: string; held: boolean };
+    expect(thread.held).toBe(false);
+
+    const board = await app.inject({ method: "GET", url: "/api/v1/forum/boards/yazilim" });
+    expect(board.json()).toMatchObject({ items: [{ publicId: thread.publicId }] });
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `/api/v1/forum/threads/${thread.publicId}`,
+      headers: { cookie: headers.cookie },
+    });
+    expect(detail.statusCode).toBe(200);
+    const detailBody = detail.json() as {
+      posts: Array<{ id: string; bodyHtml: string }>;
+      poll: { id: string; options: Array<{ id: string }> };
+    };
+    expect(detailBody.posts).toHaveLength(1);
+    expect(detailBody.posts[0]?.bodyHtml).toContain("<strong>dünya</strong>");
+    expect(detailBody.poll.options).toHaveLength(2);
+
+    const reply = await app.inject({
+      method: "POST",
+      url: `/api/v1/forum/threads/${thread.publicId}/posts`,
+      headers,
+      payload: { bodyMd: "Bu bir yanıt." },
+    });
+    expect(reply.statusCode).toBe(200);
+
+    const postId = detailBody.posts[0]!.id;
+    const reaction = await app.inject({
+      method: "POST",
+      url: "/api/v1/reactions",
+      headers,
+      payload: { targetType: "post", targetId: postId, kind: "like" },
+    });
+    expect(reaction.json()).toMatchObject({ reacted: true, count: 1 });
+    const again = await app.inject({
+      method: "POST",
+      url: "/api/v1/reactions",
+      headers,
+      payload: { targetType: "post", targetId: postId, kind: "like" },
+    });
+    expect(again.json()).toMatchObject({ reacted: true, count: 1 });
+
+    const pollId = detailBody.poll.id;
+    const firstOption = detailBody.poll.options[0]!.id;
+    const secondOption = detailBody.poll.options[1]!.id;
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/polls/${pollId}/vote`,
+      headers,
+      payload: { optionIds: [firstOption] },
+    });
+    const secondVote = await app.inject({
+      method: "POST",
+      url: `/api/v1/polls/${pollId}/vote`,
+      headers,
+      payload: { optionIds: [secondOption] },
+    });
+    expect(secondVote.json()).toMatchObject({
+      totalVotes: 1,
+      options: [{ voteCount: 0 }, { voteCount: 1 }],
+    });
+
+    const search = await app.inject({
+      method: "GET",
+      url: "/api/v1/search?q=entegrasyon&type=threads",
+    });
+    expect(search.statusCode).toBe(200);
+    expect(search.json()).toMatchObject({ threads: [{ publicId: thread.publicId }] });
+
+    const held = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers,
+      payload: {
+        boardSlug: "yazilim",
+        title: "Bağlantı içeren ilk gönderi",
+        bodyMd: "https://example.com/held",
+        tags: [],
+      },
+    });
+    expect(held.json()).toMatchObject({ held: true });
+    const heldId = (held.json() as { publicId: string }).publicId;
+    const boardAfterHold = await app.inject({
+      method: "GET",
+      url: "/api/v1/forum/boards/yazilim",
+    });
+    expect(
+      (boardAfterHold.json() as { items: Array<{ publicId: string }> }).items.some(
+        (item) => item.publicId === heldId,
+      ),
+    ).toBe(false);
+
+    const turkish = await app.inject({
+      method: "POST",
+      url: "/api/v1/forum/threads",
+      headers,
+      payload: {
+        boardSlug: "kitap",
+        title: "İstanbul kitapları üzerine",
+        bodyMd: "Şehir ve edebiyat.",
+        tags: [],
+      },
+    });
+    expect(turkish.statusCode).toBe(200);
+    const turkishSearch = await app.inject({
+      method: "GET",
+      url: "/api/v1/search?q=ISTANBUL&type=threads",
+    });
+    expect(turkishSearch.statusCode).toBe(200);
+    expect(
+      (turkishSearch.json() as { threads: Array<{ title: string }> }).threads.some((item) =>
+        item.title.includes("İstanbul"),
+      ),
+    ).toBe(true);
+  });
 });

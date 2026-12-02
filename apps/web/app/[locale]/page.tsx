@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { HealthResponseSchema, ReadyResponseSchema } from "@netmekan/contracts";
+import {
+  ForumLatestResponseSchema,
+  HealthResponseSchema,
+  ReadyResponseSchema,
+} from "@netmekan/contracts";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle, EmptyState } from "@netmekan/ui";
 import { Link } from "@/i18n/navigation";
@@ -42,11 +46,14 @@ function StatusPill({ state, label }: { state: "up" | "down" | "unknown"; label:
   );
 }
 
-export default async function HomePage() {
-  const [t, health, readiness] = await Promise.all([
+export default async function HomePage({ params }: Props) {
+  const { locale } = await params;
+  const [t, forumT, health, readiness, latest] = await Promise.all([
     getTranslations("Home"),
+    getTranslations("Forum"),
     fetchApi("/healthz", HealthResponseSchema),
     fetchApi("/readyz", ReadyResponseSchema),
+    fetchApi(`/forum/latest?locale=${locale}&limit=8`, ForumLatestResponseSchema),
   ]);
 
   const apiState = health.ok ? "up" : health.reachable ? "down" : "unknown";
@@ -75,6 +82,41 @@ export default async function HomePage() {
           {t("title")}
         </h1>
         <p className="mt-4 text-lg text-[var(--text-muted)]">{t("subtitle")}</p>
+      </section>
+
+      <section aria-labelledby="latest-heading">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="latest-heading" className="text-lg font-bold">
+            {forumT("sortLatest")}
+          </h2>
+          <Link href="/forum" className="text-sm text-[var(--link)] hover:underline">
+            {forumT("indexTitle")}
+          </Link>
+        </div>
+        <ul className="mt-4 divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)]">
+          {latest.data?.items.length ? (
+            latest.data.items.map((thread) => (
+              <li key={thread.id}>
+                <Link
+                  href={`/forum/t/${thread.publicId}`}
+                  className="block px-4 py-3 hover:bg-[var(--surface-2)]"
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{thread.title}</span>
+                    <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                      {thread.board.name}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-xs text-[var(--text-muted)]">
+                    {thread.author.displayName} · {thread.replyCount} {forumT("replies")}
+                  </span>
+                </Link>
+              </li>
+            ))
+          ) : (
+            <li className="px-4 py-6 text-sm text-[var(--text-muted)]">{forumT("noThreads")}</li>
+          )}
+        </ul>
       </section>
 
       <section aria-labelledby="health-heading">

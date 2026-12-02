@@ -1,9 +1,10 @@
-import { Bell, MessageCircle, Plus, Search } from "lucide-react";
+import { Bell, MessageCircle, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@netmekan/ui";
 import { Link } from "@/i18n/navigation";
 import { AuthStatus } from "./auth/auth-status";
 import { LocaleSwitcher } from "./locale-switcher";
+import { SearchBox } from "./search-box";
 import { ThemeSwitcher } from "./theme-switcher";
 
 export async function SiteHeader() {
@@ -25,33 +26,17 @@ export async function SiteHeader() {
         </Link>
 
         <div className="mx-auto hidden w-full max-w-sm md:block">
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]"
-            />
-            <input
-              type="search"
-              disabled
-              aria-label={common("search")}
-              placeholder={common("searchPlaceholder")}
-              title={common("comingSoon")}
-              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-2)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-70"
-            />
-          </div>
+          <SearchBox />
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled
-            title={common("comingSoon")}
-            className="hidden sm:inline-flex"
+          <Link
+            href="/forum/new"
+            className="hidden h-8 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold hover:bg-[var(--surface-2)] sm:inline-flex"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t("create")}
-          </Button>
+          </Link>
           <Button
             variant="ghost"
             size="icon"

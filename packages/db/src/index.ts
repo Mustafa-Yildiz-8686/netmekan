@@ -1,9 +1,8 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "./generated/prisma/client";
 
-export { PrismaClient } from "./generated/prisma/client";
+export { PrismaClient, Prisma } from "./generated/prisma/client";
 export type {
-  Prisma,
   AuthToken,
   AuditLog,
   EmailDomainBlock,
@@ -12,6 +11,21 @@ export type {
   Session,
   User,
   UserConsent,
+  Category,
+  Board,
+  Thread,
+  Post,
+  PostRevision,
+  Tag,
+  ThreadTag,
+  Reaction,
+  Bookmark,
+  Subscription,
+  ReadState,
+  Draft,
+  Poll,
+  PollOption,
+  PollVote,
 } from "./generated/prisma/client";
 
 /**

@@ -56,6 +56,40 @@ enum MediaStatus {
   failed
 }
 
+enum BoardType {
+  discussion
+  qa
+  debate
+  news
+  announcement
+}
+
+enum ThreadStatus {
+  open
+  locked
+  archived
+}
+
+enum ReactionTarget {
+  post
+  thread
+}
+
+enum ReactionKind {
+  like
+  thanks
+  funny
+  informative
+  disagree
+}
+
+enum SubscriptionLevel {
+  watching
+  tracking
+  normal
+  muted
+}
+
 model Role {
   id              String           @id
   key             String           @unique
@@ -142,6 +176,15 @@ model User {
   mutesMade         Mute[]          @relation("Muter")
   mutesReceived     Mute[]          @relation("Muted")
   media             Media[]         @relation("MediaOwner")
+  threads           Thread[]
+  posts             Post[]
+  postRevisions     PostRevision[]  @relation("RevisionEditor")
+  reactions         Reaction[]
+  bookmarks         Bookmark[]
+  subscriptions     Subscription[]
+  readStates        ReadState[]
+  drafts            Draft[]
+  pollVotes         PollVote[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -300,6 +343,252 @@ model MfaRecoveryCode {
 
   @@index([userId])
   @@map("mfa_recovery_codes")
+}
+
+model Category {
+  id            String   @id
+  slug          String   @unique
+  nameTr        String   @map("name_tr")
+  nameEn        String   @map("name_en")
+  descriptionTr String?  @map("description_tr")
+  descriptionEn String?  @map("description_en")
+  position      Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  boards        Board[]
+
+  @@map("categories")
+}
+
+model Board {
+  id            String    @id
+  slug          String    @unique
+  categoryId    String    @map("category_id")
+  category      Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameTr        String    @map("name_tr")
+  nameEn        String    @map("name_en")
+  descriptionTr String?   @map("description_tr")
+  descriptionEn String?   @map("description_en")
+  type          BoardType @default(discussion)
+  rulesMd       String?   @map("rules_md") @db.Text
+  position      Int       @default(0)
+  isArchived    Boolean   @default(false) @map("is_archived")
+  threadCount   Int       @default(0) @map("thread_count")
+  postCount     Int       @default(0) @map("post_count")
+  lastPostAt    DateTime? @map("last_post_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  threads       Thread[]
+
+  @@index([categoryId, position])
+  @@map("boards")
+}
+
+model Thread {
+  id          String       @id
+  publicId    String       @unique @map("public_id")
+  boardId     String       @map("board_id")
+  board       Board        @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  authorId    String       @map("author_id")
+  author      User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  title       String       @db.VarChar(150)
+  excerpt     String       @db.VarChar(300)
+  status      ThreadStatus @default(open)
+  isPinned    Boolean      @default(false) @map("is_pinned")
+  isFeatured  Boolean      @default(false) @map("is_featured")
+  isHeld      Boolean      @default(false) @map("is_held")
+  replyCount  Int          @default(0) @map("reply_count")
+  postCount   Int          @default(0) @map("post_count")
+  viewCount   Int          @default(0) @map("view_count")
+  lastPostAt  DateTime?    @map("last_post_at") @db.Timestamptz(6)
+  lastPostId  String?      @map("last_post_id")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  searchVector Unsupported("tsvector")? @default(dbgenerated()) @map("search_vector")
+  posts       Post[]
+  tags        ThreadTag[]
+  subscriptions Subscription[]
+  readStates  ReadState[]
+  poll        Poll?
+
+  @@index([boardId, isPinned, lastPostAt])
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("threads")
+}
+
+model Post {
+  id            String   @id
+  publicId      String   @unique @map("public_id")
+  threadId      String   @map("thread_id")
+  thread        Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  authorId      String   @map("author_id")
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  postNumber    Int      @map("post_number")
+  bodyMd        String   @map("body_md") @db.Text
+  bodyHtml      String   @map("body_html") @db.Text
+  plainText     String   @map("plain_text") @db.Text
+  replyToPostId String?  @map("reply_to_post_id")
+  replyToPost   Post?    @relation("PostReply", fields: [replyToPostId], references: [id], onDelete: SetNull)
+  replies       Post[]   @relation("PostReply")
+  reactionCount Int      @default(0) @map("reaction_count")
+  isHeld        Boolean  @default(false) @map("is_held")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  editedAt      DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedById   String?  @map("deleted_by_id")
+  searchVector  Unsupported("tsvector")? @default(dbgenerated()) @map("search_vector")
+  revisions     PostRevision[]
+
+  @@unique([threadId, postNumber])
+  @@index([threadId, createdAt])
+  @@index([authorId])
+  @@map("posts")
+}
+
+model PostRevision {
+  id        String   @id
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  editorId  String   @map("editor_id")
+  editor    User     @relation("RevisionEditor", fields: [editorId], references: [id], onDelete: Restrict)
+  bodyMd    String   @map("body_md") @db.Text
+  bodyHtml  String   @map("body_html") @db.Text
+  plainText String   @map("plain_text") @db.Text
+  editedAt  DateTime @default(now()) @map("edited_at") @db.Timestamptz(6)
+
+  @@index([postId, editedAt])
+  @@map("post_revisions")
+}
+
+model Tag {
+  id         String      @id
+  slug       String      @unique
+  name       String
+  usageCount Int         @default(0) @map("usage_count")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  threads    ThreadTag[]
+
+  @@map("tags")
+}
+
+model ThreadTag {
+  threadId String
+  thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  tagId    String
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([threadId, tagId])
+  @@index([tagId])
+  @@map("thread_tags")
+}
+
+model Reaction {
+  userId     String         @map("user_id")
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType ReactionTarget @map("target_type")
+  targetId   String         @map("target_id")
+  kind       ReactionKind
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@map("reactions")
+}
+
+model Bookmark {
+  userId     String         @map("user_id")
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType ReactionTarget @map("target_type")
+  targetId   String         @map("target_id")
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@map("bookmarks")
+}
+
+model Subscription {
+  userId    String            @map("user_id")
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadId  String            @map("thread_id")
+  thread    Thread            @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  level     SubscriptionLevel @default(watching)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([userId, threadId])
+  @@index([threadId])
+  @@map("subscriptions")
+}
+
+model ReadState {
+  userId              String   @map("user_id")
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadId            String   @map("thread_id")
+  thread              Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  lastReadPostNumber  Int      @default(0) @map("last_read_post_number")
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@id([userId, threadId])
+  @@index([threadId])
+  @@map("read_states")
+}
+
+model Draft {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boardId   String?  @map("board_id")
+  threadId  String?  @map("thread_id")
+  title     String   @default("")
+  bodyMd    String   @map("body_md") @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, updatedAt])
+  @@map("drafts")
+}
+
+model Poll {
+  id         String       @id
+  threadId   String       @unique @map("thread_id")
+  thread     Thread       @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  question   String       @db.VarChar(200)
+  isMultiple Boolean      @default(false) @map("is_multiple")
+  isAnonymous Boolean     @default(false) @map("is_anonymous")
+  closesAt   DateTime?    @map("closes_at") @db.Timestamptz(6)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  options    PollOption[]
+  votes      PollVote[]
+
+  @@map("polls")
+}
+
+model PollOption {
+  id        String     @id
+  pollId    String     @map("poll_id")
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  label     String     @db.VarChar(100)
+  position  Int        @default(0)
+  voteCount Int        @default(0) @map("vote_count")
+  votes     PollVote[]
+
+  @@index([pollId, position])
+  @@map("poll_options")
+}
+
+model PollVote {
+  pollId    String   @map("poll_id")
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  String   @map("option_id")
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([pollId, optionId, userId])
+  @@index([pollId, userId])
+  @@map("poll_votes")
 }
 
 model UsernameHistory {

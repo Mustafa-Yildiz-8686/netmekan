@@ -9,6 +9,7 @@ import { z } from "zod";
 
 export * from "./auth";
 export * from "./profiles";
+export * from "./forum";
 
 export const ServiceNameSchema = z.enum(["api", "realtime", "worker"]);
 export type ServiceName = z.infer<typeof ServiceNameSchema>;

@@ -41,7 +41,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", href: "/", icon: Home, ready: true },
   { key: "members", href: "/members", icon: Users, ready: true },
-  { key: "forum", href: "/forum", icon: MessagesSquare, ready: false },
+  { key: "forum", href: "/forum", icon: MessagesSquare, ready: true },
   { key: "sozluk", href: "/sozluk", icon: BookOpen, ready: false },
   { key: "chat", href: "/chat", icon: MessageCircle, ready: false },
   { key: "news", href: "/news", icon: Newspaper, ready: false },

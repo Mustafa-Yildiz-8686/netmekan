@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 4: Forum core, embedded polls, search v1, _next_
+**Current phase:** Phase 5: Realtime foundation and notifications, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -14,7 +14,7 @@
 | 1     | Shell, design system, i18n | ✅ complete | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md) | autonomous |
 | 2     | Identity                   | ✅ complete | [Lesson 02](docs/learning/phase-02-identity.md)          | autonomous |
 | 3     | Profiles & media           | ✅ complete | [Lesson 03](docs/learning/phase-03-profiles-media.md)    | autonomous |
-| 4     | Forum + search v1          | ⏳          | —                                                        | —          |
+| 4     | Forum + search v1          | ✅ complete | [Lesson 04](docs/learning/phase-04-forum-search.md)      | autonomous |
 | 5     | Realtime + notifications   | ⏳          | —                                                        | —          |
 | 6     | Moderation + admin         | ⏳          | —                                                        | —          |
 | 7     | Hardening, SEO, analytics  | ⏳          | —                                                        | —          |
@@ -424,6 +424,106 @@ tests, 11 E2E tests, 472 translation keys, 6 migrations, 3 new tables
 11. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
     `pnpm test:e2e`; run a keyboard pass over `/tr/members`, `/tr/u/<username>`
     and `/tr/me/settings`.
+
+## Phase 4 tasks
+
+- [x] Forum schema: categories, boards, threads, posts, revisions, tags,
+      reactions, bookmarks, subscriptions, read state, drafts, polls
+- [x] Seed initial board map + welcome thread
+- [x] `packages/markdown`: CommonMark/GFM, mentions, emoji, code highlighting,
+      sanitisation and XSS corpus tests
+- [x] Thread/post/reaction/bookmark/subscription/read-state/poll APIs
+- [x] markdown editing with preview, tags and poll composer
+- [x] Basic moderator actions (lock/pin/feature/delete) with audit
+- [x] Turkish full-text search with accent folding, GIN indexes and headlines
+- [x] Forum UI: index, board, thread, composer, search, home latest feed
+- [x] JSON-LD and canonical metadata for thread pages
+- [x] Load-test seed script and EXPLAIN notes
+- [x] Integration + E2E coverage, lesson, glossary, ADR, report
+- [ ] Drafts autosave UI, structured quotes/oneboxes, Shiki (later polish)
+- [ ] Moderation queue and held-content approval UI (Phase 6)
+- [ ] Realtime new-reply banner (Phase 5) and notification fan-out (Phase 5)
+- [ ] Trending cache job (optimisation)
+
+## Phase 4 report
+
+**What is built.**
+
+- Forum data model with categories, boards, threads, posts, revisions, tags,
+  reactions, bookmarks, subscriptions, read states, drafts and polls. Separate
+  migrations add generated `tsvector` columns and custom `tr_unaccent` config.
+- Seed data for the full initial board map plus a welcome thread and poll-ready
+  structures.
+- `@netmekan/markdown` package: `markdown-it` + `sanitize-html`, raw HTML off,
+  strict allow-list, safe links, media-only images, mentions, emoji, GFM task
+  lists and `highlight.js` code blocks. 20 tests including an XSS corpus.
+- APIs for categories/index, board threads, thread detail, create thread/reply,
+  edit/delete, reactions (idempotent), bookmarks, subscriptions, read state,
+  poll voting, revisions, moderation and search.
+- TL0 links/images are held (`is_held`) and hidden from lists; deleted replies
+  render a placeholder; edits after five minutes create revisions.
+- Turkish full-text search: `websearch_to_tsquery`, `ts_rank_cd`, escaped
+  `ts_headline`, board/author filters, threads/posts/users tabs.
+- UI: `/forum`, `/forum/b/:slug`, `/forum/t/:publicId`, `/forum/new`,
+  `/search`; responsive thread page with reactions, poll, reply composer,
+  preview and moderation controls; home latest feed; header search and create.
+- Server-rendered thread metadata + `DiscussionForumPosting` JSON-LD.
+- Load-test script (`seed:load`), EXPLAIN notes in Lesson 04.
+
+**Deviations from the plan.**
+
+- `highlight.js` instead of Shiki (synchronous, smaller); the renderer boundary
+  allows a later swap (ADR 0008).
+- English content uses the Turkish text-search config for now; per-row language
+  config is a later tuning step.
+- Search pagination uses an offset cursor; forum pages use numbered pages.
+- Thread view counts increment per page view; a debounced/unique view counter
+  can come with analytics (Phase 7/22).
+- The moderation queue, drafts autosave and realtime banner are split into their
+  later phases rather than half-built here.
+
+**Known issues.**
+
+- S3: a concurrent reply can collide on `post_number`; the unique constraint
+  rejects it. A retry/`FOR UPDATE` refinement is pending.
+- S3: board/post counters can drift after manual SQL or failed jobs; a
+  reconciliation query is documented.
+- S3: search quality for English content is weaker due to Turkish stemming.
+- S4: search headlines allow only `<mark>`; any future highlight format must go
+  through the same escaping.
+- S4: no cache layer for thread pages yet; p95 target needs Phase 22 load work.
+
+**Metrics.** 69 unit tests (24 server, 20 markdown, 22 UI contrast, 3 i18n),
+10 integration tests, 11 E2E tests, 544 translation keys, 9 migrations.
+Quality commands green on 2026-12-03.
+
+**Time spent.** Autonomous session on 2026-12-03.
+
+**Lesson:** [Phase 4 — The forum, Markdown and search](docs/learning/phase-04-forum-search.md).
+**ADR:** [0008 — Forum core, Markdown, polls and search](docs/adr/0008-forum-markdown-search.md).
+
+### Manual test checklist (owner, ~15 min)
+
+1. Open `/tr/forum`; browse categories and open `Yazılım & Programlama`.
+2. Open the seeded welcome thread in `Tanışma & Kahve`; check the post, poll and
+   reactions.
+3. Log in, create a thread with bold text, a mention, a code block, tags and a
+   poll. The preview must render before posting.
+4. Try posting `<script>alert(1)</script>` and a `javascript:` link; view source
+   and confirm they are inert.
+5. Reply to your thread; check quote, reaction, bookmark and subscribe buttons.
+6. Lock/pin the thread as owner/moderator; a locked thread must reject replies.
+7. Use the header search for a word from your thread; switch between threads,
+   posts and users tabs.
+8. Search `İSTANBUL` and `istanbul` against an “İstanbul” thread; both must find
+   it.
+9. Run `LOAD_THREADS=200 LOAD_POSTS_PER_THREAD=20 pnpm --filter @netmekan/db
+seed:load`, check search timing, then clean with `LOAD_CLEAN=1`.
+10. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e`; keyboard-only pass over `/tr/forum`, a thread and
+    `/tr/forum/new`.
+
+_(Owner notes from manual testing; addressed first in the next session.)_
 
 ## Owner feedback
 

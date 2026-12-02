@@ -162,6 +162,42 @@ lesson.
 | **Composite primary key**         | A primary key made of two or more columns.                              | `(follower_id, following_id)`.              | 03     |
 | **Worker queue**                  | A background job system that decouples slow work from requests.         | BullMQ `media` queue.                       | 03     |
 
+## Databases, Markdown and search (Phase 4)
+
+| Term                         | Definition                                                             | In netmekan                                    | Lesson |
+| ---------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------- | ------ |
+| **Relational model**         | Data as tables with rows, columns and relationships.                   | Categories → boards → threads → posts.         | 04     |
+| **Primary key**              | A column or pair that uniquely identifies a row.                       | `(thread_id, post_number)`.                    | 04     |
+| **Foreign key**              | A constraint that a value must exist in another table.                 | `posts.thread_id → threads.id`.                | 04     |
+| **Index**                    | A sorted structure that speeds up lookups at the cost of writes/space. | `(board_id, is_pinned, last_post_at)`.         | 04     |
+| **B-tree**                   | The default PostgreSQL index for equality/range queries.               | Most forum indexes.                            | 04     |
+| **Query plan**               | The database's chosen strategy for a query.                            | `EXPLAIN ANALYZE`.                             | 04     |
+| **Sequential scan**          | Reading every row; fine for small/selective-poor queries.              | Seen on 4k posts.                              | 04     |
+| **N+1 query**                | One query per row instead of a join/batch.                             | Avoided with `include`/batched queries.        | 04     |
+| **Transaction**              | A group of writes that commit or roll back together.                   | Thread + post #1 + counters.                   | 04     |
+| **ACID**                     | Atomicity, consistency, isolation, durability.                         | PostgreSQL guarantees.                         | 04     |
+| **Isolation level**          | How much concurrent transactions see each other.                       | Read Committed default.                        | 04     |
+| **Denormalisation**          | Storing a derived value for read speed.                                | `post_count`, `reply_count`, `reaction_count`. | 04     |
+| **Counter drift**            | A cached count disagreeing with the rows.                              | Repair with a reconciliation query.            | 04     |
+| **Offset pagination**        | `LIMIT/OFFSET`; slow at deep pages.                                    | Search cursor.                                 | 04     |
+| **Keyset/cursor pagination** | Paging by the last seen key.                                           | Members, later feeds.                          | 04     |
+| **Soft delete**              | Marking a row deleted instead of removing it.                          | `deleted_at`, quote placeholder.               | 04     |
+| **Markdown**                 | A plain-text syntax that renders to HTML.                              | `body_md`.                                     | 04     |
+| **CommonMark / GFM**         | The Markdown standard and GitHub's extensions.                         | Tables, task lists, strikethrough.             | 04     |
+| **Sanitiser**                | A filter that removes unsafe HTML from rendered output.                | `sanitize-html` allow-list.                    | 04     |
+| **Allow-list**               | Permitting only known-safe values; the opposite of a deny-list.        | Tags, attributes, URL schemes.                 | 04     |
+| **XSS**                      | Injecting script into a page viewed by others.                         | XSS corpus tests.                              | 04     |
+| **Stored XSS**               | A payload persisted in the database and served later.                  | Sanitised before storage.                      | 04     |
+| **`rel="nofollow"`**         | Tells search engines not to endorse a link.                            | User links.                                    | 04     |
+| **`tsvector`**               | PostgreSQL's normalised search document.                               | Generated columns.                             | 04     |
+| **`tsquery`**                | A parsed search query.                                                 | `websearch_to_tsquery`.                        | 04     |
+| **GIN index**                | An inverted index for arrays/documents.                                | `search_vector`, trigram title.                | 04     |
+| **Stemming**                 | Reducing words to a root (`kitaplar` → `kitap`).                       | Turkish text search config.                    | 04     |
+| **`unaccent`**               | Folding diacritics for matching.                                       | `tr_unaccent`.                                 | 04     |
+| **`ts_headline`**            | Building a highlighted snippet.                                        | Escaped, only `<mark>` allowed.                | 04     |
+| **JSON-LD**                  | Structured data embedded in a script tag for search engines.           | `DiscussionForumPosting`.                      | 04     |
+| **Held content**             | Stored but not published until moderation.                             | `is_held` for TL0 links.                       | 04     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

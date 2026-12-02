@@ -52,6 +52,76 @@ a {
   color: var(--primary-contrast);
 }
 
+.prose-netmekan {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.prose-netmekan > * + * {
+  margin-top: 0.75rem;
+}
+.prose-netmekan h2,
+.prose-netmekan h3,
+.prose-netmekan h4 {
+  margin-top: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.prose-netmekan h2 {
+  font-size: 1.25rem;
+}
+.prose-netmekan h3 {
+  font-size: 1.1rem;
+}
+.prose-netmekan ul,
+.prose-netmekan ol {
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+.prose-netmekan ol {
+  list-style: decimal;
+}
+.prose-netmekan blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.9rem;
+  color: var(--text-muted);
+}
+.prose-netmekan code {
+  border-radius: 0.3rem;
+  background: var(--surface-2);
+  padding: 0.1rem 0.3rem;
+  font-size: 0.9em;
+}
+.prose-netmekan pre {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  padding: 0.9rem;
+}
+.prose-netmekan pre code {
+  background: transparent;
+  padding: 0;
+}
+.prose-netmekan table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.prose-netmekan th,
+.prose-netmekan td {
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+.prose-netmekan img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+.prose-netmekan mark {
+  background: var(--warning);
+  color: var(--text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

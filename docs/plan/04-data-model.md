@@ -60,24 +60,21 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 | Table | Key columns |
 |---|---|
-| `categories` | id, slug, name_tr, name_en, position |
-| `boards` | id, category_id, slug, name_tr, name_en, description_tr/en, type (`discussion`,`qa`,`debate`,`news`,`announcement`), visibility (`public`,`members`,`hidden`), min_trust_to_post, allow_bots bool, allow_polls, rules_md, position, thread_count, post_count, last_post_id, is_archived |
-| `threads` | id, public_id, board_id, author_id, title, slug, lang, prefix_id, status (`open`,`locked`,`archived`), is_pinned, is_announcement, poll_id null, accepted_post_id null, view_count, reply_count, last_post_at, last_post_id, search_vector, deleted_at |
-| `posts` | id, thread_id, author_id, number (position in thread), body_md, body_html, render_version, reply_to_post_id, edited_at, edit_count, is_bot_post, deleted_at, deleted_by, delete_reason, search_vector, ip_hash |
-| `post_revisions` | id, post_id, body_md, edited_by, edited_at |
-| `reactions` | target_type, target_id, user_id, kind (`like`,`thanks`,`funny`,`insightful`,`disagree`…), created_at; PK (target_type,target_id,user_id,kind) | Generic for posts/entries/comments/messages. |
-| `reaction_counts` | target_type, target_id, kind, count | Denormalised. |
-| `tags`, `thread_tags` | tag id/slug/name, thread_id |
-| `thread_prefixes` | id, board_id, label_tr/en, color |
-| `bookmarks` | user_id, target_type, target_id, note, created_at |
-| `subscriptions` | user_id, target_type (`thread`,`board`,`topic`,`user`), target_id, level (`watching`,`tracking`,`muted`) |
+| `categories` | id, slug, name_tr/en, description_tr/en, position |
+| `boards` | id, category_id, slug, name_tr/en, description_tr/en, type (`discussion`,`qa`,`debate`,`news`,`announcement`), rules_md, position, is_archived, thread_count, post_count, last_post_at | Phase 4; visibility/min-trust/prefixes are later additions. |
+| `threads` | id, public_id, board_id, author_id, title, excerpt, status (`open`,`locked`,`archived`), is_pinned, is_featured, is_held, reply_count, post_count, view_count, last_post_at, last_post_id, created_at, updated_at, deleted_at, search_vector (generated) | First post lives in `posts`. |
+| `posts` | id, public_id, thread_id, author_id, post_number, body_md, body_html, plain_text, reply_to_post_id, reaction_count, is_held, created_at, updated_at, edited_at, deleted_at, deleted_by_id, search_vector (generated) | Unique `(thread_id, post_number)`. |
+| `post_revisions` | id, post_id, editor_id, body_md/body_html/plain_text, edited_at | Created for edits after 5 minutes. |
+| `reactions` | user_id, target_type (`post`,`thread`), target_id, kind (`like`,`thanks`,`funny`,`informative`,`disagree`), created_at; PK (user,target_type,target_id) | One reaction kind per user/target; count on posts. |
+| `tags`, `thread_tags` | tag id/slug/name/usage_count, thread_id | New tags TL2+. |
+| `bookmarks` | user_id, target_type, target_id, created_at; PK all three |
+| `subscriptions` | user_id, thread_id, level (`watching`,`tracking`,`normal`,`muted`), created_at; PK (user,thread) |
 | `read_states` | user_id, thread_id, last_read_post_number, updated_at | Unread tracking. |
-| `drafts` | user_id, context_type, context_id, body_md, updated_at |
-| `mentions` | source_type, source_id, mentioned_user_id |
+| `drafts` | id, user_id, board_id?, thread_id?, title, body_md, updated_at | Schema ready; autosave UI later. |
 
 ## 5. Polls
 
-`polls` (id, owner_id, context_type, context_id null, question, kind `single|multi|ranked`, max_choices, is_anonymous, results_visibility `always|after_vote|after_close`, closes_at), `poll_options` (id, poll_id, label, position), `poll_votes` (poll_id, option_id, user_id, rank, created_at; unique per user/option).
+`polls` (id, thread_id unique, question, is_multiple, is_anonymous, closes_at, created_at), `poll_options` (id, poll_id, label, position, vote_count), `poll_votes` (poll_id, option_id, user_id, created_at; PK all three). Phase 4 uses thread-attached polls; ranked polls and other contexts are later.
 
 ## 6. Notifications
 

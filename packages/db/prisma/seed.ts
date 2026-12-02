@@ -59,6 +59,7 @@ const rolePermissions: Record<string, string[]> = {
     "user:delete",
     "media:upload",
     "media:delete",
+    "post:create",
   ],
   moderator: [
     "session:read",
@@ -194,6 +195,231 @@ async function seedOwner(roleIds: Map<string, string>): Promise<void> {
   console.warn("──────────────────────────────────────────────────────────────");
 }
 
+async function seedForum(): Promise<void> {
+  const forumMap: Array<{
+    slug: string;
+    nameTr: string;
+    nameEn: string;
+    descriptionTr: string;
+    descriptionEn: string;
+    boards: Array<{
+      slug: string;
+      nameTr: string;
+      nameEn: string;
+      type?: "discussion" | "qa" | "debate" | "news" | "announcement";
+    }>;
+  }> = [
+    {
+      slug: "netmekan",
+      nameTr: "netmekan",
+      nameEn: "netmekan",
+      descriptionTr: "Site duyuruları, tanışma ve geri bildirim.",
+      descriptionEn: "Announcements, introductions and feedback.",
+      boards: [
+        { slug: "duyurular", nameTr: "Duyurular", nameEn: "Announcements", type: "announcement" },
+        { slug: "tanisma", nameTr: "Tanışma & Kahve", nameEn: "Introductions & Lounge" },
+        { slug: "oneri-hata", nameTr: "Öneri & Hata Bildirimi", nameEn: "Feedback & Bugs" },
+        { slug: "site-yapimi", nameTr: "Site Yapımı", nameEn: "How This Site Is Built" },
+      ],
+    },
+    {
+      slug: "gundem",
+      nameTr: "Gündem & Tartışma",
+      nameEn: "Current Affairs & Debate",
+      descriptionTr: "Gündem, siyaset, felsefe ve ekonomi.",
+      descriptionEn: "Current affairs, politics, philosophy and economy.",
+      boards: [
+        { slug: "gundem", nameTr: "Gündem", nameEn: "Current Affairs" },
+        { slug: "siyaset", nameTr: "Siyaset & Toplum", nameEn: "Politics & Society" },
+        { slug: "munazara", nameTr: "Münazara Salonu", nameEn: "Debate Hall", type: "debate" },
+        { slug: "felsefe", nameTr: "Felsefe", nameEn: "Philosophy" },
+        { slug: "ekonomi", nameTr: "Ekonomi", nameEn: "Economy" },
+      ],
+    },
+    {
+      slug: "teknoloji",
+      nameTr: "Teknoloji",
+      nameEn: "Technology",
+      descriptionTr: "Yazılım, donanım, yapay zekâ ve güvenlik.",
+      descriptionEn: "Software, hardware, AI and security.",
+      boards: [
+        { slug: "yazilim", nameTr: "Yazılım & Programlama", nameEn: "Software & Programming" },
+        { slug: "donanim", nameTr: "Donanım", nameEn: "Hardware" },
+        { slug: "yapay-zeka", nameTr: "Yapay Zekâ", nameEn: "Artificial Intelligence" },
+        { slug: "mobil", nameTr: "Mobil", nameEn: "Mobile" },
+        { slug: "siber-guvenlik", nameTr: "Siber Güvenlik", nameEn: "Cyber Security" },
+        { slug: "linux", nameTr: "Linux & Açık Kaynak", nameEn: "Linux & Open Source" },
+        { slug: "soru-cevap", nameTr: "Soru-Cevap", nameEn: "Tech Q&A", type: "qa" },
+      ],
+    },
+    {
+      slug: "oyun",
+      nameTr: "Oyun",
+      nameEn: "Gaming",
+      descriptionTr: "Oyun sohbeti, platformlar ve satranç.",
+      descriptionEn: "Game talk, platforms and chess.",
+      boards: [
+        { slug: "oyun-genel", nameTr: "Oyun Genel", nameEn: "General Gaming" },
+        { slug: "pc-oyun", nameTr: "PC", nameEn: "PC" },
+        { slug: "konsol", nameTr: "Konsol", nameEn: "Console" },
+        { slug: "mobil-oyun", nameTr: "Mobil Oyun", nameEn: "Mobile Gaming" },
+        { slug: "satranc", nameTr: "Satranç & Akıl Oyunları", nameEn: "Chess & Puzzles" },
+      ],
+    },
+    {
+      slug: "ogrenci",
+      nameTr: "Öğrenci & Kariyer",
+      nameEn: "Student & Career",
+      descriptionTr: "Üniversite, sınavlar, ders notları ve kariyer.",
+      descriptionEn: "University, exams, study notes and careers.",
+      boards: [
+        { slug: "universite", nameTr: "Üniversite Hayatı", nameEn: "University Life" },
+        { slug: "sinavlar", nameTr: "Sınavlar", nameEn: "Exams" },
+        {
+          slug: "ders-notlari",
+          nameTr: "Ders Notları & Kaynaklar",
+          nameEn: "Study Notes & Resources",
+        },
+        { slug: "kariyer", nameTr: "Kariyer & İş", nameEn: "Career & Jobs" },
+      ],
+    },
+    {
+      slug: "kultur",
+      nameTr: "Sinema, Dizi & Kültür",
+      nameEn: "Film, TV & Culture",
+      descriptionTr: "Film, dizi, kitap, müzik ve anime.",
+      descriptionEn: "Film, TV, books, music and anime.",
+      boards: [
+        { slug: "film", nameTr: "Film", nameEn: "Film" },
+        { slug: "dizi", nameTr: "Dizi", nameEn: "TV Series" },
+        { slug: "kitap", nameTr: "Kitap", nameEn: "Books" },
+        { slug: "muzik", nameTr: "Müzik", nameEn: "Music" },
+        { slug: "anime", nameTr: "Anime & Çizgi", nameEn: "Anime & Comics" },
+      ],
+    },
+    {
+      slug: "yasam",
+      nameTr: "Yaşam",
+      nameEn: "Life",
+      descriptionTr: "Gündelik hayat, ilişkiler, spor ve seyahat.",
+      descriptionEn: "Everyday life, relationships, sports and travel.",
+      boards: [
+        { slug: "gundelik", nameTr: "Gündelik Hayat", nameEn: "Everyday Life" },
+        { slug: "iliskiler", nameTr: "İlişkiler", nameEn: "Relationships" },
+        { slug: "spor", nameTr: "Spor", nameEn: "Sports" },
+        { slug: "seyahat", nameTr: "Seyahat", nameEn: "Travel" },
+        { slug: "yemek", nameTr: "Yemek", nameEn: "Food" },
+        { slug: "evcil", nameTr: "Evcil Hayvanlar", nameEn: "Pets" },
+      ],
+    },
+    {
+      slug: "international",
+      nameTr: "International",
+      nameEn: "International",
+      descriptionTr: "English lounge and language exchange.",
+      descriptionEn: "English lounge and language exchange.",
+      boards: [
+        { slug: "english-lounge", nameTr: "English Lounge", nameEn: "English Lounge" },
+        { slug: "language-exchange", nameTr: "Dil Değişimi", nameEn: "Language Exchange" },
+      ],
+    },
+    {
+      slug: "arsiv",
+      nameTr: "Arşiv",
+      nameEn: "Archive",
+      descriptionTr: "Eski ve arşivlenmiş panolar.",
+      descriptionEn: "Old and archived boards.",
+      boards: [{ slug: "arsiv", nameTr: "Arşiv", nameEn: "Archive" }],
+    },
+  ];
+
+  for (const [categoryIndex, category] of forumMap.entries()) {
+    const row = await prisma.category.upsert({
+      where: { slug: category.slug },
+      create: {
+        id: randomUUID(),
+        slug: category.slug,
+        nameTr: category.nameTr,
+        nameEn: category.nameEn,
+        descriptionTr: category.descriptionTr,
+        descriptionEn: category.descriptionEn,
+        position: categoryIndex,
+      },
+      update: {
+        nameTr: category.nameTr,
+        nameEn: category.nameEn,
+        descriptionTr: category.descriptionTr,
+        descriptionEn: category.descriptionEn,
+        position: categoryIndex,
+      },
+    });
+    for (const [boardIndex, board] of category.boards.entries()) {
+      await prisma.board.upsert({
+        where: { slug: board.slug },
+        create: {
+          id: randomUUID(),
+          slug: board.slug,
+          categoryId: row.id,
+          nameTr: board.nameTr,
+          nameEn: board.nameEn,
+          type: board.type ?? "discussion",
+          position: boardIndex,
+        },
+        update: {
+          categoryId: row.id,
+          nameTr: board.nameTr,
+          nameEn: board.nameEn,
+          type: board.type ?? "discussion",
+          position: boardIndex,
+        },
+      });
+    }
+  }
+
+  const owner = await prisma.user.findUnique({
+    where: { email: process.env.SEED_OWNER_EMAIL || "owner@netmekan.local" },
+  });
+  const welcomeBoard = await prisma.board.findUnique({ where: { slug: "tanisma" } });
+  if (owner && welcomeBoard && welcomeBoard.threadCount === 0) {
+    const threadId = randomUUID();
+    const postId = randomUUID();
+    const body =
+      "netmekan'a hoş geldin! Burası tanışma ve günlük sohbet panosu. Kendini tanıt, bir kahve söyle ve topluluğa katıl.";
+    await prisma.$transaction([
+      prisma.thread.create({
+        data: {
+          id: threadId,
+          publicId: generatePublicId(),
+          boardId: welcomeBoard.id,
+          authorId: owner.id,
+          title: "Hoş geldin! Kendini tanıt",
+          excerpt: body,
+          postCount: 1,
+          replyCount: 0,
+          lastPostAt: new Date(),
+        },
+      }),
+      prisma.post.create({
+        data: {
+          id: postId,
+          publicId: generatePublicId(),
+          threadId,
+          authorId: owner.id,
+          postNumber: 1,
+          bodyMd: body,
+          bodyHtml: `<p>${body}</p>`,
+          plainText: body,
+        },
+      }),
+      prisma.board.update({
+        where: { id: welcomeBoard.id },
+        data: { threadCount: 1, postCount: 1, lastPostAt: new Date() },
+      }),
+    ]);
+    await prisma.thread.update({ where: { id: threadId }, data: { lastPostId: postId } });
+  }
+}
+
 async function main(): Promise<void> {
   for (const flag of flags) {
     await prisma.featureFlag.upsert({
@@ -221,6 +447,7 @@ async function main(): Promise<void> {
 
   const roleIds = await seedAuthorization();
   await seedOwner(roleIds);
+  await seedForum();
 
   const flagCount = await prisma.featureFlag.count();
   const settingCount = await prisma.siteSetting.count();
