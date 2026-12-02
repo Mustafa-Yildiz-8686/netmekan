@@ -52,7 +52,7 @@ export function AuthStatus() {
   return (
     <div className="flex items-center gap-1">
       <Link
-        href="/me/sessions"
+        href="/me/security"
         className="hidden items-center gap-1.5 rounded-[var(--radius-md)] px-2 py-1 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] sm:flex"
       >
         <UserRound aria-hidden="true" className="size-4" />

@@ -93,6 +93,44 @@ lesson.
 | **Theme flash**                           | A visible wrong-theme frame before JavaScript applies the saved preference.                              | Prevented by the pre-paint script.                                       | 01     |
 | **Progressive enhancement**               | Building a working baseline (HTML) and adding behaviour (JS) in layers.                                  | Content pages work with JavaScript disabled.                             | 01     |
 
+## Identity, sessions and abuse controls (Phase 2)
+
+| Term                                  | Definition                                                                                 | In netmekan                                           | Lesson |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ------ |
+| **Authentication**                    | Proving who you are (password, passkey, code).                                             | Login form.                                           | 02     |
+| **Authorisation**                     | Deciding what an authenticated identity may do.                                            | Roles, permissions, `@RequirePermission`.             | 02     |
+| **Session**                           | Server-side record of a logged-in browser, referenced by a cookie token.                   | `sessions` table + `__Host-nm_session`.               | 02     |
+| **Opaque token**                      | A random identifier with no embedded data; the server must look it up.                     | 32 random bytes, SHA-256 stored.                      | 02     |
+| **JWT** (JSON Web Token)              | A signed token carrying claims; verification needs no database, revocation is hard.        | Not used for browser sessions (D5).                   | 02     |
+| **Session fixation**                  | Attacking a login by forcing a known session ID, then reusing it after the victim logs in. | New token on login and after 2FA; old token revoked.  | 02     |
+| **`__Host-` prefix**                  | Cookie name prefix requiring `Secure`, `Path=/` and no `Domain`.                           | Both auth cookies.                                    | 02     |
+| **`SameSite=Lax`**                    | Cookie is sent on top-level navigations but not cross-site subrequests.                    | Session and CSRF cookies.                             | 02     |
+| **CSRF** (Cross-Site Request Forgery) | Making a logged-in browser send an unwanted state-changing request.                        | HMAC double-submit + Origin checks.                   | 02     |
+| **Double-submit cookie**              | CSRF defence comparing a token in a cookie with one in a request header.                   | `__Host-nm_csrf` + `X-CSRF-Token`.                    | 02     |
+| **Origin header**                     | Browser-provided scheme+host+port of the page making the request.                          | Checked against `APP_URL`.                            | 02     |
+| **`Sec-Fetch-Site`**                  | Browser metadata saying whether a request is same-origin, same-site or cross-site.         | Rejected when cross-site/same-site on unsafe methods. | 02     |
+| **Password hash**                     | One-way transformation; the server stores the hash, never the password.                    | Argon2id via `@node-rs/argon2`.                       | 02     |
+| **Salt**                              | Random per-password input that makes identical passwords hash differently.                 | Built into Argon2id.                                  | 02     |
+| **Argon2id**                          | Memory-hard password hashing function; resists GPU cracking better than SHA-256.           | 19 MiB, 2 iterations, parallelism 1.                  | 02     |
+| **Timing attack**                     | Learning secrets from how long an operation takes.                                         | `verifyOrBurn` hashes even for unknown users.         | 02     |
+| **User enumeration**                  | Discovering which emails/usernames have accounts.                                          | Neutral registration response + fake hashing.         | 02     |
+| **Rate limiting**                     | Restricting how many actions an identity/IP may perform in a window.                       | Valkey sliding window.                                | 02     |
+| **Sliding window**                    | Rate-limit algorithm counting events in the last N seconds, not fixed clock buckets.       | Sorted set + Lua script.                              | 02     |
+| **CAPTCHA**                           | A challenge that is hard for bots and easy for humans.                                     | Cloudflare Turnstile.                                 | 02     |
+| **Turnstile**                         | Cloudflare's mostly invisible CAPTCHA; server verifies a token.                            | Test keys in dev, real widget before launch.          | 02     |
+| **TOTP**                              | Time-based one-time password: HMAC(secret, time step) truncated to 6 digits.               | RFC 6238, 30-second period.                           | 02     |
+| **HOTP**                              | Counter-based one-time password; TOTP is HOTP with time as the counter.                    | Foundation of TOTP.                                   | 02     |
+| **Recovery code**                     | Single-use backup code for when the authenticator is unavailable.                          | 10 hashed codes, shown once.                          | 02     |
+| **MFA**                               | Multi-factor authentication: something you know + something you have.                      | Password + TOTP.                                      | 02     |
+| **Replay attack**                     | Reusing a captured valid code/request.                                                     | `last_used_step` rejects a reused TOTP code.          | 02     |
+| **Step-up authentication**            | Asking for a fresh proof before a sensitive action.                                        | Password re-entry for email change/export/delete.     | 02     |
+| **Passkey / WebAuthn**                | Public-key credential stored by the device/authenticator; no shared secret.                | Phase 2b, not built yet.                              | 02     |
+| **HIBP k-anonymity**                  | Checking a password against a breach corpus without sending the password or full hash.     | First 5 SHA-1 chars sent; flag `HIBP_ENABLED`.        | 02     |
+| **Audit log**                         | Append-only record of security-relevant actions.                                           | `audit_log`, hashed IPs.                              | 02     |
+| **Idempotent job**                    | A job safe to run twice with the same result.                                              | Deletion purge, outbox jobs.                          | 02     |
+| **Grace period**                      | A reversible waiting window before an irreversible action.                                 | 30-day account deletion.                              | 02     |
+| **Email deliverability**              | Whether mail reaches the inbox: SPF, DKIM, DMARC, reputation.                              | Mailpit in dev; real domain in Phase 8.               | 02     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

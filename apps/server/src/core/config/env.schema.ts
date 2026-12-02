@@ -69,6 +69,7 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default("netmekan <no-reply@netmekan.localhost>"),
+  CONTACT_INBOX: z.email().default("owner@netmekan.local"),
 
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default("us-east-1"),

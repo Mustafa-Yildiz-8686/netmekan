@@ -7,6 +7,7 @@ import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
+import { ContactModule } from "./modules/contact/contact.module.js";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
     SecurityModule,
     MailModule,
     AuthModule,
+    ContactModule,
   ],
 })
 export class AppModule {}

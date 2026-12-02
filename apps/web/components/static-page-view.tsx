@@ -1,50 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { Button, Input, Textarea } from "@netmekan/ui";
+import { ContactForm } from "@/components/contact-form";
 import { STATIC_PAGES, type StaticSlug } from "@/lib/static-pages";
-
-function ContactPlaceholder({
-  title,
-  description,
-  disabledLabel,
-  nameLabel,
-  emailLabel,
-  messageLabel,
-}: {
-  title: string;
-  description: string;
-  disabledLabel: string;
-  nameLabel: string;
-  emailLabel: string;
-  messageLabel: string;
-}) {
-  return (
-    <fieldset
-      disabled
-      aria-describedby="contact-notice"
-      className="mt-6 space-y-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5"
-    >
-      <legend className="px-1 text-sm font-semibold">{title}</legend>
-      <p
-        id="contact-notice"
-        className="rounded-[var(--radius-md)] bg-[var(--surface-2)] p-3 text-sm text-[var(--text-muted)]"
-      >
-        {description}
-      </p>
-      <Input label={nameLabel} name="name" autoComplete="name" hint={disabledLabel} />
-      <Input
-        label={emailLabel}
-        name="email"
-        type="email"
-        autoComplete="email"
-        hint={disabledLabel}
-      />
-      <Textarea label={messageLabel} name="message" hint={disabledLabel} />
-      <Button type="submit" disabled>
-        {disabledLabel}
-      </Button>
-    </fieldset>
-  );
-}
 
 function StatusLinks({
   note,
@@ -102,14 +58,10 @@ export async function StaticPageView({ slug }: { slug: StaticSlug }) {
       ) : null}
 
       {slug === "contact" ? (
-        <ContactPlaceholder
-          title={t("contactTitle")}
-          description={t("contactNotice")}
-          disabledLabel={t("contactDisabled")}
-          nameLabel={t("contactNameLabel")}
-          emailLabel={t("contactEmailLabel")}
-          messageLabel={t("contactMessageLabel")}
-        />
+        <>
+          <p className="mt-6 text-base leading-7 text-[var(--text)]">{t(page.bodyKey)}</p>
+          <ContactForm />
+        </>
       ) : null}
 
       {slug === "status" ? (

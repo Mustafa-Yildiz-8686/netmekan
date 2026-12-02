@@ -79,6 +79,8 @@ model User {
   roleId                 String        @map("role_id")
   role                   Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
   status                 UserStatus    @default(active)
+  mustChangePassword     Boolean       @default(false) @map("must_change_password")
+  deletionRequestedAt    DateTime?     @map("deletion_requested_at") @db.Timestamptz(6)
   trustLevel             Int           @default(0) @map("trust_level")
   reputation             Int           @default(0)
   isBot                  Boolean       @default(false) @map("is_bot")
@@ -89,10 +91,13 @@ model User {
   createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions     Session[]
-  authTokens   AuthToken[]
-  consents     UserConsent[]
-  loginAttempts LoginAttempt[]
+  sessions          Session[]
+  authTokens        AuthToken[]
+  consents          UserConsent[]
+  loginAttempts     LoginAttempt[]
+  mfaTotp           MfaTotp?
+  mfaRecoveryCodes  MfaRecoveryCode[]
+  usernameHistory   UsernameHistory[]
 
   @@index([status])
   @@map("users")
@@ -161,6 +166,42 @@ model UserConsent {
 
   @@unique([userId, kind, version])
   @@map("user_consents")
+}
+
+model MfaTotp {
+  userId          String    @id @map("user_id")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretEncrypted String    @map("secret_encrypted")
+  enabledAt       DateTime? @map("enabled_at") @db.Timestamptz(6)
+  lastUsedStep    Int?      @map("last_used_step")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("mfa_totp")
+}
+
+model MfaRecoveryCode {
+  id        String    @id
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+model UsernameHistory {
+  id                 String   @id
+  userId             String   @map("user_id")
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username           String
+  usernameNormalized String   @unique @map("username_normalized")
+  reservedUntil      DateTime @map("reserved_until") @db.Timestamptz(6)
+  changedAt          DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("username_history")
 }
 
 model EmailDomainBlock {

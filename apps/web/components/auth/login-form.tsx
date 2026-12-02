@@ -3,7 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Input } from "@netmekan/ui";
-import { LoginRequestSchema, type AuthSuccess } from "@netmekan/contracts";
+import {
+  LoginRequestSchema,
+  type AuthSuccess,
+  type MfaRequiredResponse,
+} from "@netmekan/contracts";
 import { Link } from "@/i18n/navigation";
 import { apiPost } from "@/lib/auth-client";
 import { turnstileTokenForDevelopment } from "@/lib/captcha";
@@ -16,6 +20,8 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +39,7 @@ export function LoginForm() {
     }
 
     setPending(true);
-    const result = await apiPost<AuthSuccess>("/auth/login", parsed.data);
+    const result = await apiPost<AuthSuccess | MfaRequiredResponse>("/auth/login", parsed.data);
     if (!result.ok) {
       setPending(false);
       setError(
@@ -44,7 +50,62 @@ export function LoginForm() {
       return;
     }
 
-    window.location.assign(`/${locale}`);
+    if ("mfaRequired" in result.data) {
+      setMfaRequired(true);
+      setPending(false);
+      return;
+    }
+
+    window.location.assign(
+      result.data.user.mustChangePassword ? `/${locale}/me/security` : `/${locale}`,
+    );
+  }
+
+  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    const result = await apiPost<AuthSuccess>("/auth/mfa/verify", { code: mfaCode }, true);
+    if (!result.ok) {
+      setPending(false);
+      setError(result.error.message || t("mfaInvalid"));
+      return;
+    }
+    window.location.assign(
+      result.data.user.mustChangePassword ? `/${locale}/me/security` : `/${locale}`,
+    );
+  }
+
+  if (mfaRequired) {
+    return (
+      <form onSubmit={verifyMfa} className="space-y-4" noValidate>
+        <div>
+          <h1 className="text-2xl font-black tracking-tight">{t("mfaPendingTitle")}</h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">{t("mfaPendingBody")}</p>
+        </div>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-md)] bg-[var(--danger)]/10 p-3 text-sm text-[var(--danger)]"
+          >
+            {error}
+          </p>
+        ) : null}
+        <Input
+          label={t("mfaCode")}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          required
+          value={mfaCode}
+          onChange={(event) => setMfaCode(event.target.value)}
+          hint={t("mfaRecoveryHint")}
+        />
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? t("mfaVerifyPending") : t("mfaVerifyButton")}
+        </Button>
+      </form>
+    );
   }
 
   return (

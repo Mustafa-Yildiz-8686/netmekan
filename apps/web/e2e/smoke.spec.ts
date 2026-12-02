@@ -52,10 +52,11 @@ test("theme preference is applied before interaction", async ({ context, page })
   expect(background).toBe("rgb(11, 18, 32)");
 });
 
-test("contact form is visibly disabled until Phase 2", async ({ page }) => {
+test("contact form is enabled", async ({ page }) => {
   await page.goto("/tr/contact");
-  await expect(page.getByText("Form henüz etkin değil").first()).toBeVisible();
-  await expect(page.locator("fieldset")).toHaveAttribute("disabled", "");
+  await expect(page.getByLabel("Adın")).toBeVisible();
+  await expect(page.getByLabel("E-posta adresin")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mesajı gönder" })).toBeEnabled();
 });
 
 test("static pages render in Turkish and English", async ({ page }) => {
@@ -98,6 +99,7 @@ test("all shell and static pages pass axe", async ({ page }) => {
     "/tr/forgot-password",
     "/tr/verify-email",
     "/tr/me/sessions",
+    "/tr/me/security",
     "/en",
     "/en/faq",
     "/tr/nope",

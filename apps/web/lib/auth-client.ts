@@ -21,15 +21,16 @@ interface ProblemBody {
 async function request<T>(
   path: string,
   init: RequestInit,
-  withCsrf = false,
+  _withCsrf = false,
 ): Promise<ApiResult<T>> {
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
   if (init.body) headers.set("content-type", "application/json");
-  if (withCsrf) {
-    const csrf = readCookie("__Host-nm_csrf");
-    if (csrf) headers.set("x-csrf-token", csrf);
-  }
+  // If a session exists, the API requires CSRF even on public endpoints such
+  // as login (login-CSRF defence). Sending the token whenever the cookie is
+  // present keeps every form working, logged in or not.
+  const csrf = readCookie("__Host-nm_csrf");
+  if (csrf) headers.set("x-csrf-token", csrf);
 
   try {
     const response = await fetch(`/api/v1${path}`, {
@@ -71,6 +72,10 @@ export function apiPost<T>(path: string, body: unknown, withCsrf = false): Promi
   return request<T>(path, { method: "POST", body: JSON.stringify(body) }, withCsrf);
 }
 
-export function apiDelete<T>(path: string, withCsrf = true): Promise<ApiResult<T>> {
-  return request<T>(path, { method: "DELETE" }, withCsrf);
+export function apiDelete<T>(path: string, body?: unknown, withCsrf = true): Promise<ApiResult<T>> {
+  return request<T>(
+    path,
+    body === undefined ? { method: "DELETE" } : { method: "DELETE", body: JSON.stringify(body) },
+    withCsrf,
+  );
 }

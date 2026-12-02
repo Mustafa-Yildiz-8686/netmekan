@@ -3,36 +3,36 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 2: Identity and accounts, _starting_
+**Current phase:** Phase 3: Profiles, social graph, media pipeline, user dashboard v1, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
 
-| Phase | Name                       | Status         | Lesson                                                   | Approved   |
-| ----- | -------------------------- | -------------- | -------------------------------------------------------- | ---------- |
-| 0     | Foundations                | ✅ complete    | [Lesson 00](docs/learning/phase-00-foundations.md)       | autonomous |
-| 1     | Shell, design system, i18n | ✅ complete    | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md) | autonomous |
-| 2     | Identity                   | 🚧 in progress | —                                                        | —          |
-| 3     | Profiles & media           | ⏳             | —                                                        | —          |
-| 4     | Forum + search v1          | ⏳             | —                                                        | —          |
-| 5     | Realtime + notifications   | ⏳             | —                                                        | —          |
-| 6     | Moderation + admin         | ⏳             | —                                                        | —          |
-| 7     | Hardening, SEO, analytics  | ⏳             | —                                                        | —          |
-| 8     | Deploy → PUBLIC LAUNCH     | ⏳             | —                                                        | —          |
-| 9     | Chat                       | ⏳             | —                                                        | —          |
-| 10    | News & newsletter          | ⏳             | —                                                        | —          |
-| 11    | Sözlük + knowledge         | ⏳             | —                                                        | —          |
-| 12    | Polls & debate             | ⏳             | —                                                        | —          |
-| 13    | Games (single) + points    | ⏳             | —                                                        | —          |
-| 14    | Multiplayer games          | ⏳             | —                                                        | —          |
-| 15    | Cinema & watch parties     | ⏳             | —                                                        | —          |
-| 16    | AI bots                    | ⏳             | —                                                        | —          |
-| 17    | Marketplace & payments     | ⏳             | —                                                        | —          |
-| 18    | Learning & student hub     | ⏳             | —                                                        | —          |
-| 19    | Events & groups            | ⏳             | —                                                        | —          |
-| 20    | PWA push + Portal theme    | ⏳             | —                                                        | —          |
-| 21    | Dating (legal gate)        | ⏳             | —                                                        | —          |
-| 22    | Scale & advanced ops       | ⏳             | —                                                        | —          |
+| Phase | Name                       | Status      | Lesson                                                   | Approved   |
+| ----- | -------------------------- | ----------- | -------------------------------------------------------- | ---------- |
+| 0     | Foundations                | ✅ complete | [Lesson 00](docs/learning/phase-00-foundations.md)       | autonomous |
+| 1     | Shell, design system, i18n | ✅ complete | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md) | autonomous |
+| 2     | Identity                   | ✅ complete | [Lesson 02](docs/learning/phase-02-identity.md)          | autonomous |
+| 3     | Profiles & media           | ⏳          | —                                                        | —          |
+| 4     | Forum + search v1          | ⏳          | —                                                        | —          |
+| 5     | Realtime + notifications   | ⏳          | —                                                        | —          |
+| 6     | Moderation + admin         | ⏳          | —                                                        | —          |
+| 7     | Hardening, SEO, analytics  | ⏳          | —                                                        | —          |
+| 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                        | —          |
+| 9     | Chat                       | ⏳          | —                                                        | —          |
+| 10    | News & newsletter          | ⏳          | —                                                        | —          |
+| 11    | Sözlük + knowledge         | ⏳          | —                                                        | —          |
+| 12    | Polls & debate             | ⏳          | —                                                        | —          |
+| 13    | Games (single) + points    | ⏳          | —                                                        | —          |
+| 14    | Multiplayer games          | ⏳          | —                                                        | —          |
+| 15    | Cinema & watch parties     | ⏳          | —                                                        | —          |
+| 16    | AI bots                    | ⏳          | —                                                        | —          |
+| 17    | Marketplace & payments     | ⏳          | —                                                        | —          |
+| 18    | Learning & student hub     | ⏳          | —                                                        | —          |
+| 19    | Events & groups            | ⏳          | —                                                        | —          |
+| 20    | PWA push + Portal theme    | ⏳          | —                                                        | —          |
+| 21    | Dating (legal gate)        | ⏳          | —                                                        | —          |
+| 22    | Scale & advanced ops       | ⏳          | —                                                        | —          |
 
 ## Phase 0 tasks
 
@@ -197,62 +197,94 @@ accessibility score: **1.00 (100)** on `/tr`. `pnpm lint`, `pnpm typecheck`,
 - [x] Seed owner account (credentials printed once)
 - [x] Auth pages in Turkish/English: login, register, verify, forgot, reset,
       check-email
-- [ ] TOTP 2FA + recovery codes
-- [ ] Passkeys (2b)
-- [ ] Email/username/password change flows, new-device login email, HIBP
-- [ ] Data export and account deletion (30-day grace)
-- [ ] Contact form enabled (captcha + mail + DB)
-- [ ] Real Turnstile widget + CAPTCHA UI after failed logins
-- [ ] Full authz matrix / security test suite; ZAP baseline
-- [ ] Lesson 02, glossary, phase report
+- [x] TOTP 2FA + recovery codes (encrypted seed, replay protection, pending sessions)
+- [ ] Passkeys (2b) — deferred, explicitly scheduled separately
+- [x] Email/username/password change flows, new-device login email, HIBP flag
+- [x] Data export and account deletion (30-day grace, worker purge)
+- [x] Contact form enabled (captcha + mail)
+- [ ] Real Turnstile widget + CAPTCHA UI after failed logins — owner keys, Phase 7/8
+- [x] Full authz metadata test + security integration suite (CSRF, fixation,
+      enumeration, brute force, replay, lifecycle); ZAP baseline deferred
+- [x] Lesson 02, glossary, phase report
 
-## Phase 2 checkpoint (not the Phase Gate)
+## Phase 2 report
 
 **What is built.**
 
-- Identity schema and migrations: users, sessions, auth tokens, roles,
+- Identity schema and six migrations: users, sessions, auth tokens, roles,
   permissions, role-permissions, login attempts, consents, audit log, email
-  domain blocks.
+  domain blocks, MFA tables and username history.
 - Argon2id passwords; 18+ birth-date check; terms/privacy consent rows;
   disposable email blocklist; honeypot; time heuristic; Turnstile server
-  verification with a development-only bypass.
+  verification with a development-only bypass; optional HIBP k-anonymity check.
 - Registration returns the same neutral response for a new or existing email;
   existing accounts receive an "account exists" email.
 - Email verification (single-use hashed token, 24 h) and password reset (single
   use, 30 min) via Mailpit; reset revokes every session and auto-logs-in.
-- Login with email or username, optional remember-me, session fixation
-  rotation, session list/revoke, login failure counters and rate limits.
+- Login with email or username, optional remember-me, session fixation rotation,
+  session list/revoke, login failure counters and rate limits.
 - `__Host-nm_session` (Secure, HttpOnly, SameSite=Lax, Path=/) and
   `__Host-nm_csrf` (not HttpOnly) cookies; CSRF header + cookie + HMAC +
-  Origin/`Sec-Fetch-Site` checks.
+  Origin/`Sec-Fetch-Site` checks. CSRF is also required when a logged-in session
+  calls a public endpoint such as login.
+- TOTP 2FA with AES-256-GCM encrypted seeds, ±30 s tolerance, replay rejection,
+  10 hashed single-use recovery codes, notifications, and pending sessions that
+  expose no data until the second factor completes.
+- Account security page: MFA status/setup/disable, password change, email change
+  with confirmation to the new address and notice to the old, username change
+  once per 30 days with old-name reservation, JSON data export, deletion with a
+  30-day grace period and login cancellation.
+- New-device login email; forced password change for the seeded owner; MFA
+  change notifications; repeatable worker job that anonymises expired deletions.
+- Contact form with honeypot, timing check, Turnstile and 3/hour/IP; messages go
+  to `CONTACT_INBOX` with `Reply-To`.
 - Global `AuthGuard`/`CsrfGuard`; `@Public`/`@RequirePermission`; route metadata
-  test; audit rows with hashed IPs.
+  test; audit rows with hashed IPs; 383 translation keys in tr/en.
 - Seed: 4 roles, 10 permissions, 12 blocked email domains, owner account
-  (password printed once, never stored in docs).
-- Frontend auth pages and header session status, responsive and bilingual.
+  (password printed once, must change on first login).
 
-**Deviations from the full plan.** Registration does not create a session; the
-user verifies email and then logs in. This is simpler and avoids returning
-different response shapes for existing emails. Email sending is synchronous
-until the Phase 5 queue. TOTP/passkeys/account lifecycle are deferred.
+**Deviations from the plan.**
+
+- Registration does not create a session; the user verifies email and then logs
+  in. This is simpler and avoids returning different response shapes for
+  existing emails (ADR 0005).
+- Email sending is synchronous until the Phase 5 queue. A failed send never rolls
+  back an account.
+- Data export is a JSON email attachment, not a worker-built ZIP with media; the
+  full archive arrives with the media pipeline in Phase 3/4.
+- Contact messages are emailed, not stored in a database inbox; the admin inbox
+  arrives with Phase 6.
+- Deleting an account anonymises identity fields; forum content does not exist
+  yet, so its fate remains a ⚖️ policy decision for Phase 4.
+- Passkeys (2b), the real Turnstile widget and ZAP automation are deferred with
+  explicit triggers (owner keys, Phase 7/8, tooling decision).
 
 **Known issues.**
 
-- S2: 2FA and passkeys are not available yet.
+- S2: Passkeys are not available yet (Phase 2b).
 - S3: Turnstile uses Cloudflare test keys + `dev-bypass`; the real widget is
-  required before public launch. CAPTCHA is required server-side after 3 failed
-  logins but the UI does not render a widget yet.
-- S3: Account export/deletion, email/username change and new-device email are
-  not implemented.
-- S3: Contact form is still disabled.
-- S3: Session loads hit PostgreSQL; Valkey session cache is still to come.
+  required before public launch. The API enforces CAPTCHA after 3 failures and
+  the dev UI sends the bypass token, but there is no visible challenge widget.
+- S3: Session loads hit PostgreSQL; the Valkey cache is still to come.
+- S3: HIBP is off by default (`HIBP_ENABLED=false`) and fails open if the API is
+  unreachable; monitor logs before enabling in production.
+- S3: ZAP baseline was not run automatically; the integration suite covers the
+  auth attack cases. ZAP remains a launch-readiness task.
 - S4: `pnpm test:e2e` requires Mailpit + Postgres + Valkey for the auth test.
+- S4: `next start` warns with `output: "standalone"`; production will use the
+  standalone server in Phase 8.
 
-**Metrics.** 43 unit tests (18 server, 22 UI contrast, 3 i18n), 5 integration
-tests, 11 E2E tests (auth journey + axe on shell/static/auth pages). 3 identity
-migrations. Quality commands green on 2026-12-02.
+**Metrics.** 47 unit tests (22 server, 22 UI contrast, 3 i18n), 8 integration
+tests, 11 E2E tests (auth journey + axe on shell/static/auth/security pages),
+383 translation keys, 6 component families added in Phase 2 UI, 5 migrations.
+Quality commands green on 2026-12-02.
 
-**ADR:** [0005 — Authentication core, sessions and CSRF](docs/adr/0005-auth-sessions-csrf.md).
+**Time spent.** One autonomous agent session on 2026-12-02 after the owner's
+checkpoint approval.
+
+**Lesson:** [Phase 2 — Identity on the web](docs/learning/phase-02-identity.md).
+**ADR:** [0005 — Authentication core, sessions and CSRF](docs/adr/0005-auth-sessions-csrf.md),
+[0006 — Second factors, account lifecycle and abuse controls](docs/adr/0006-mfa-and-account-lifecycle.md).
 
 ### Manual test checklist (owner, ~15 min)
 
@@ -262,24 +294,32 @@ migrations. Quality commands green on 2026-12-02.
 3. You are redirected to “E-postanı kontrol et”. Open Mailpit
    (http://localhost:8025), open the verification email and click the link.
 4. The verification page says the address is verified. Log in at `/tr/login`.
-5. The header shows your display name; open `/tr/me/sessions`. It lists the
-   current session and allows revoking it.
-6. Open DevTools → Application → Cookies. Check `__Host-nm_session` is Secure,
-   HttpOnly, SameSite=Lax, Path=/, and `__Host-nm_csrf` is readable.
-7. Log out; the header returns to “Giriş yap / Kayıt ol”.
-8. Use “Şifreni mi unuttun?”. Open the Mailpit reset email, set a new password.
-   Old password must fail; new password must work; other sessions must be gone.
-9. Try registering the same email again with a different username. The response
-   must be the same neutral “check your email” page, and Mailpit must show an
-   “account exists” email.
-10. Try a birth date under 18; registration must be rejected without creating an
-    account. Try a disposable email domain; it must be rejected.
-11. Log in, then from the terminal call `POST /api/v1/auth/logout` with the
+5. The header shows your display name; open `/tr/me/security`. Enable two-factor
+   authentication: scan the QR code with an authenticator app (or enter the
+   secret), then enter the 6-digit code. Save the recovery codes.
+6. Log out and log in again. You should see the 2FA form, not the home page.
+   Enter the current authenticator code; also try using one recovery code once
+   and confirm it cannot be reused.
+7. On `/tr/me/security`, change your password. The current session stays, other
+   devices are logged out, Mailpit receives a “password changed” email.
+8. Change your email to a fresh address. Open Mailpit, click the confirmation
+   link, then log in with the new address. The old address also gets a notice.
+9. Change your username; the old name should be reported as reserved on a new
+   registration form. A second change within 30 days must be rejected.
+10. Request a data copy. Mailpit receives an email with a JSON attachment; open
+    it and confirm it contains your profile, sessions and consents.
+11. Request account deletion (type `DELETE`). You are logged out. Log in within
+    30 days and confirm the account is restored and a “deletion cancelled” email
+    arrives.
+12. Open `/tr/contact`, send a message. Mailpit receives it at
+    `owner@netmekan.local` with your address as `Reply-To`.
+13. Open DevTools → Application → Cookies. Check `__Host-nm_session` is Secure,
+    HttpOnly, SameSite=Lax, Path=/, and `__Host-nm_csrf` is readable.
+14. Log out, then from the terminal call `POST /api/v1/auth/logout` with the
     session cookie but **without** `X-CSRF-Token`; expect 403.
-12. Open `/tr/login`, `/tr/register`, `/tr/forgot-password`, `/tr/me/sessions`
-    and run a keyboard-only pass; axe runs in E2E.
-13. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
-    `pnpm test:e2e` with the data services up.
+15. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e` with the data services up; run a keyboard-only pass over
+    `/tr/login`, `/tr/me/security`, `/tr/contact`.
 
 ## Owner feedback
 
@@ -287,15 +327,16 @@ _(Owner notes from manual testing; addressed first in the next session.)_
 
 ## Known issues / deferred items
 
-| Severity | Item                                                                          | Status            |
-| -------- | ----------------------------------------------------------------------------- | ----------------- |
-| S2       | TOTP 2FA, recovery codes and passkeys are not implemented yet                 | Phase 2 remainder |
-| S3       | Real Turnstile widget and CAPTCHA UI after failed logins                      | before launch     |
-| S3       | Account export/deletion, email/username change, new-device email              | Phase 2 remainder |
-| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted          |
-| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner  |
-| S3       | CSP is Report-Only; enforcement in Phase 7                                    | scheduled         |
-| S3       | Outbox relay logs only; real dispatch in Phase 4/5                            | scheduled         |
-| S3       | Lighthouse accessibility not automated yet                                    | Phase 7           |
-| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8           |
-| S4       | 404 depends on experimental `globalNotFound`                                  | revisit           |
+| Severity | Item                                                                          | Status              |
+| -------- | ----------------------------------------------------------------------------- | ------------------- |
+| S2       | Passkeys (Phase 2b) are not implemented                                       | scheduled 2b        |
+| S3       | Real Turnstile widget and CAPTCHA UI after failed logins                      | before launch       |
+| S3       | HIBP is off by default and fails open                                         | enable after review |
+| S3       | ZAP baseline not automated                                                    | launch readiness    |
+| S4       | `cpu-features` optional native build fails on Node 26; ssh2 JS fallback works | accepted            |
+| S4       | GitHub Actions written but not executed (no remote; Q1)                       | waiting on owner    |
+| S3       | CSP is Report-Only; enforcement in Phase 7                                    | scheduled           |
+| S3       | Outbox relay logs only; real dispatch in Phase 4/5                            | scheduled           |
+| S3       | Lighthouse accessibility not automated yet                                    | Phase 7             |
+| S4       | `next start` warns with standalone output; use standalone server in Docker    | Phase 8             |
+| S4       | 404 depends on experimental `globalNotFound`                                  | revisit             |

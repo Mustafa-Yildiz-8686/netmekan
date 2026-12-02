@@ -9,6 +9,7 @@ export interface AuthUser {
   locale: "tr" | "en";
   trustLevel: number;
   status: string;
+  mustChangePassword: boolean;
 }
 
 export interface RequestAuth {
@@ -16,6 +17,8 @@ export interface RequestAuth {
   token: string;
   sessionId: string;
   csrfToken: string;
+  mfaVerified: boolean;
+  rememberMe: boolean;
 }
 
 export interface SessionContext {

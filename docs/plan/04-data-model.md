@@ -20,7 +20,7 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | id, public_id, email (citext unique), email_verified_at, username (citext unique), username_normalized, display_name, password_hash (null if passkey-only), birth_date (date), locale, timezone, theme, role_id, status (`active`,`suspended`,`banned`,`deleted`,`pending_deletion`), trust_level (0–4), reputation int, is_bot bool, bot_owner_id, last_seen_at, terms_version_accepted, privacy_version_accepted, created_at | Birth date kept to prove 18+; consider storing only `is_adult_confirmed_at` + year (decide with legal, ⚖️). |
+| `users` | id, public_id, email (citext unique), email_verified_at, username (citext unique), username_normalized, display_name, password_hash (null if passkey-only), birth_date (date), locale, timezone, theme, role_id, status (`active`,`suspended`,`banned`,`deleted`,`pending_deletion`), must_change_password bool, deletion_requested_at, trust_level (0–4), reputation int, is_bot bool, bot_owner_id, last_seen_at, terms_version_accepted, privacy_version_accepted, created_at | Birth date kept to prove 18+; consider storing only `is_adult_confirmed_at` + year (decide with legal, ⚖️). `must_change_password` is set for the seeded owner. |
 | `sessions` | id, user_id, token_hash (sha256, unique), created_at, last_used_at, expires_at, idle_expires_at, idle_seconds, ip_hash, user_agent_summary, revoked_at, mfa_verified bool | Token never stored raw; `idle_seconds` lets sliding expiry know the policy without a second lookup. |
 | `auth_tokens` | id, user_id, type (`email_verify`,`password_reset`,`email_change`,`magic_login`), token_hash, expires_at, used_at, meta jsonb | Single-use. |
 | `mfa_totp` | user_id PK, secret_encrypted, enabled_at, last_used_step | Prevent TOTP replay with last step. |
@@ -47,7 +47,7 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 | `badges` | id, key, name_tr, name_en, description_tr/en, icon, tier, is_hidden |
 | `user_badges` | user_id, badge_id, granted_at, granted_by (null = automatic), reason |
 | `reputation_events` | id, user_id, delta, reason (`post_liked`,`answer_accepted`,`warning`…), source_type, source_id, created_at | Reputation = sum, cached on users. |
-| `username_history` | user_id, old_username, changed_at |
+| `username_history` | id, user_id, username, username_normalized (unique), reserved_until, changed_at | Old names are reserved for 30 days; one row per normalised name is reused if a name returns to the pool. |
 
 ## 3. Media
 

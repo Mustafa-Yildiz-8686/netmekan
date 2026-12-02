@@ -9,7 +9,12 @@ import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
 import { AUTH_ERROR_CODES } from "@netmekan/contracts";
 import { PolicyService } from "./policy.service.js";
-import { IS_PUBLIC_KEY, PERMISSION_KEY } from "./auth.decorators.js";
+import {
+  IS_PUBLIC_KEY,
+  MFA_PENDING_ALLOWED_KEY,
+  PASSWORD_CHANGE_PENDING_ALLOWED_KEY,
+  PERMISSION_KEY,
+} from "./auth.decorators.js";
 import { SessionService } from "../../modules/auth/session.service.js";
 
 @Injectable()
@@ -34,6 +39,32 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException({
         code: AUTH_ERROR_CODES.unauthenticated,
         message: "Oturum açman gerekiyor.",
+      });
+    }
+
+    const mfaPendingAllowed =
+      this.reflector.getAllAndOverride<boolean>(MFA_PENDING_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true;
+
+    if (!request.auth.mfaVerified && !mfaPendingAllowed) {
+      throw new ForbiddenException({
+        code: AUTH_ERROR_CODES.mfaRequired,
+        message: "İki adımlı doğrulamayı tamamlaman gerekiyor.",
+      });
+    }
+
+    const passwordChangePendingAllowed =
+      this.reflector.getAllAndOverride<boolean>(PASSWORD_CHANGE_PENDING_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true;
+
+    if (request.auth.user.mustChangePassword && !passwordChangePendingAllowed) {
+      throw new ForbiddenException({
+        code: "auth.password_change_required",
+        message: "Devam etmek için önce şifreni değiştirmen gerekiyor.",
       });
     }
 

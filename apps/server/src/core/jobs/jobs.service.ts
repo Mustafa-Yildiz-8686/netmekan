@@ -1,9 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Queue, Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
+import { uuidv7 } from "../../common/uuid.js";
 import { AppConfigService } from "../config/app-config.service.js";
+import { PrismaService } from "../database/prisma.service.js";
 
 const QUEUE_NAME = "maintenance";
+const DELETION_GRACE_DAYS = 30;
 
 @Injectable()
 export class JobsService implements OnModuleInit, OnModuleDestroy {
@@ -12,7 +15,10 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
   private queue?: Queue;
   private worker?: Worker;
 
-  constructor(private readonly config: AppConfigService) {}
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     this.connection = new Redis(this.config.valkeyUrl, {
@@ -53,7 +59,20 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
         removeOnFail: { count: 100 },
       },
     );
-    this.logger.log("BullMQ worker started; hello job enqueued");
+
+    // Repeatable maintenance job. Idempotent: it only touches accounts whose
+    // grace period has actually elapsed, and anonymisation is a single
+    // transaction per user.
+    await this.queue.upsertJobScheduler(
+      "purge-deletions",
+      { every: 6 * 60 * 60 * 1_000 },
+      {
+        name: "purge-deletions",
+        data: {},
+        opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 20 } },
+      },
+    );
+    this.logger.log("BullMQ worker started; maintenance jobs enqueued");
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -67,6 +86,61 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`Demo job "hello" processed (id=${job.id ?? "none"})`);
       return;
     }
+    if (job.name === "purge-deletions") {
+      await this.purgeDeletedAccounts();
+      return;
+    }
     this.logger.warn(`No processor registered for job "${job.name}"`);
+  }
+
+  private async purgeDeletedAccounts(): Promise<void> {
+    const cutoff = new Date(Date.now() - DELETION_GRACE_DAYS * 24 * 60 * 60 * 1_000);
+    const users = await this.prisma.user.findMany({
+      where: { status: "pending_deletion", deletionRequestedAt: { lte: cutoff } },
+      select: { id: true, publicId: true },
+      take: 100,
+    });
+
+    for (const user of users) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.user.update({
+            where: { id: user.id },
+            data: {
+              status: "deleted",
+              email: `deleted+${user.publicId}@deleted.invalid`,
+              emailVerifiedAt: null,
+              username: `deleted_${user.publicId}`,
+              usernameNormalized: `deleted_${user.publicId}`,
+              displayName: "Silinmiş kullanıcı",
+              passwordHash: null,
+              deletionRequestedAt: null,
+              mustChangePassword: false,
+            },
+          });
+          await tx.session.deleteMany({ where: { userId: user.id } });
+          await tx.authToken.deleteMany({ where: { userId: user.id } });
+          await tx.mfaTotp.deleteMany({ where: { userId: user.id } });
+          await tx.mfaRecoveryCode.deleteMany({ where: { userId: user.id } });
+          await tx.auditLog.create({
+            data: {
+              id: uuidv7(),
+              actorId: user.id,
+              actorType: "system",
+              action: "auth.deletion.completed",
+              targetType: "user",
+              targetId: user.id,
+            },
+          });
+        });
+        this.logger.log(`Purged account ${user.publicId}`);
+      } catch (error: unknown) {
+        this.logger.error(
+          `Failed to purge account ${user.publicId}: ${
+            error instanceof Error ? error.message : "unknown"
+          }`,
+        );
+      }
+    }
   }
 }

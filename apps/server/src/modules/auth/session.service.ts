@@ -27,6 +27,7 @@ export class SessionService {
     userId: string,
     context: SessionContext,
     rememberMe: boolean,
+    mfaVerified = true,
   ): Promise<{ token: string; csrfToken: string; sessionId: string }> {
     const token = generateToken();
     const sessionId = uuidv7();
@@ -45,6 +46,7 @@ export class SessionService {
         expiresAt,
         idleExpiresAt,
         idleSeconds,
+        mfaVerified,
         ipHash: context.ipHash,
         userAgentSummary: context.userAgentSummary.slice(0, 200),
       },
@@ -97,7 +99,21 @@ export class SessionService {
       token,
       sessionId: session.id,
       csrfToken: this.buildCsrfToken(token),
+      mfaVerified: session.mfaVerified,
+      rememberMe: session.idleSeconds > this.config.sessionShortIdleSeconds,
     };
+  }
+
+  async rotateSession(
+    oldToken: string,
+    userId: string,
+    context: SessionContext,
+    rememberMe: boolean,
+    mfaVerified: boolean,
+  ): Promise<{ token: string; csrfToken: string; sessionId: string }> {
+    const created = await this.createSession(userId, context, rememberMe, mfaVerified);
+    await this.revokeByToken(oldToken);
+    return created;
   }
 
   async loadFromRequest(request: FastifyRequest): Promise<RequestAuth | null> {
@@ -169,6 +185,22 @@ export class SessionService {
     });
   }
 
+  /** True if this browser/device has signed in before (including old sessions). */
+  async hasDevice(
+    userId: string,
+    userAgentSummary: string,
+    excludeSessionId?: string,
+  ): Promise<boolean> {
+    const count = await this.prisma.session.count({
+      where: {
+        userId,
+        userAgentSummary: userAgentSummary.slice(0, 200),
+        ...(excludeSessionId ? { id: { not: excludeSessionId } } : {}),
+      },
+    });
+    return count > 0;
+  }
+
   async revokeAllForUser(userId: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: { userId, revokedAt: null },
@@ -228,6 +260,7 @@ export class SessionService {
       locale: user.locale === "en" ? "en" : "tr",
       trustLevel: user.trustLevel,
       status: user.status,
+      mustChangePassword: user.mustChangePassword,
     };
   }
 }

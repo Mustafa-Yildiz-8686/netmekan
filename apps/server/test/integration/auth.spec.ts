@@ -5,9 +5,10 @@ import { ValkeyContainer, type StartedValkeyContainer } from "@testcontainers/va
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import fastifyCookie from "@fastify/cookie";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../../src/app.module.js";
 import { MailService } from "../../src/core/mail/mail.service.js";
+import { ValkeyService } from "../../src/core/valkey/valkey.service.js";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -22,6 +23,15 @@ describe("identity flow with real Postgres and Valkey", () => {
     sendAccountExists: vi.fn().mockResolvedValue(undefined),
     sendPasswordChanged: vi.fn().mockResolvedValue(undefined),
     sendWelcome: vi.fn().mockResolvedValue(undefined),
+    sendEmailChangeConfirm: vi.fn().mockResolvedValue(undefined),
+    sendEmailChangeNotice: vi.fn().mockResolvedValue(undefined),
+    sendEmailChanged: vi.fn().mockResolvedValue(undefined),
+    sendNewDeviceLogin: vi.fn().mockResolvedValue(undefined),
+    sendDataExport: vi.fn().mockResolvedValue(undefined),
+    sendAccountDeletionScheduled: vi.fn().mockResolvedValue(undefined),
+    sendAccountDeletionCancelled: vi.fn().mockResolvedValue(undefined),
+    sendMfaChanged: vi.fn().mockResolvedValue(undefined),
+    sendContactMessage: vi.fn().mockResolvedValue(undefined),
   };
 
   beforeAll(async () => {
@@ -59,6 +69,11 @@ describe("identity flow with real Postgres and Valkey", () => {
     await app?.close();
     await valkey?.stop();
     await postgres?.stop();
+  });
+
+  beforeEach(async () => {
+    // Rate limits are per IP; injected requests share one address.
+    await app.get(ValkeyService).connection.flushdb();
   });
 
   it("registers, verifies email, logs in, checks the session and logs out with CSRF", async () => {
@@ -282,5 +297,368 @@ describe("identity flow with real Postgres and Valkey", () => {
       payload: { identifier: "resetuser", password: "new password 456", rememberMe: false },
     });
     expect(newPassword.statusCode).toBe(200);
+  });
+
+  it("enables TOTP, requires it at login, accepts a recovery code once and rejects replay", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "mfa@example.com",
+        username: "mfauser",
+        password: "mfa password 123",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const verifyToken = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: verifyToken },
+    });
+
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "mfauser", password: "mfa password 123", rememberMe: false },
+    });
+    expect(login.statusCode).toBe(200);
+    expect(mail.sendNewDeviceLogin).toHaveBeenCalled();
+    const loginBody = login.json() as { csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const cookieHeader = cookies.map((cookie) => cookie.split(";")[0]).join("; ");
+
+    const setup = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/mfa/totp/setup",
+      headers: {
+        cookie: cookieHeader,
+        origin: ORIGIN,
+        "x-csrf-token": loginBody.csrfToken,
+        "content-type": "application/json",
+      },
+      payload: {},
+    });
+    expect(setup.statusCode).toBe(200);
+    const { secret } = setup.json() as { secret: string };
+
+    const { generate } = await import("otplib");
+    const enableCode = await generate({ secret });
+    const enable = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/mfa/totp/enable",
+      headers: {
+        cookie: cookieHeader,
+        origin: ORIGIN,
+        "x-csrf-token": loginBody.csrfToken,
+        "content-type": "application/json",
+      },
+      payload: { code: enableCode },
+    });
+    expect(enable.statusCode).toBe(200);
+    const { recoveryCodes } = enable.json() as { recoveryCodes: string[] };
+    expect(recoveryCodes).toHaveLength(10);
+
+    const secondLogin = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "mfauser", password: "mfa password 123", rememberMe: false },
+    });
+    expect(secondLogin.statusCode).toBe(200);
+    expect(secondLogin.json()).toMatchObject({ mfaRequired: true });
+    const pendingCookies = (
+      Array.isArray(secondLogin.headers["set-cookie"])
+        ? secondLogin.headers["set-cookie"]
+        : [secondLogin.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const pendingCookieHeader = pendingCookies.map((cookie) => cookie.split(";")[0]).join("; ");
+    const pendingCsrf = (secondLogin.json() as { csrfToken: string }).csrfToken;
+
+    const pendingSession = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/session",
+      headers: { cookie: pendingCookieHeader },
+    });
+    expect(pendingSession.json()).toMatchObject({ user: null, mfaRequired: true });
+
+    const wrongCode = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/mfa/verify",
+      headers: {
+        cookie: pendingCookieHeader,
+        origin: ORIGIN,
+        "x-csrf-token": pendingCsrf,
+        "content-type": "application/json",
+      },
+      payload: { code: "000000" },
+    });
+    expect(wrongCode.statusCode).toBe(401);
+
+    const recovery = recoveryCodes[0]!;
+    const recoveryVerify = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/mfa/verify",
+      headers: {
+        cookie: pendingCookieHeader,
+        origin: ORIGIN,
+        "x-csrf-token": pendingCsrf,
+        "content-type": "application/json",
+      },
+      payload: { code: recovery },
+    });
+    expect(recoveryVerify.statusCode).toBe(200);
+    expect(recoveryVerify.json()).toMatchObject({ user: { username: "mfauser" } });
+
+    const replay = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/mfa/verify",
+      headers: {
+        cookie: pendingCookieHeader,
+        origin: ORIGIN,
+        "x-csrf-token": pendingCsrf,
+        "content-type": "application/json",
+      },
+      payload: { code: recovery },
+    });
+    expect(replay.statusCode).toBe(401);
+  });
+
+  it("changes email with confirmation, reserves the old username and cancels deletion on login", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "lifecycle@example.com",
+        username: "lifecycleuser",
+        password: "lifecycle pass 123",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const verifyToken = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: verifyToken },
+    });
+
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "lifecycleuser", password: "lifecycle pass 123", rememberMe: false },
+    });
+    const { csrfToken } = login.json() as { csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const cookieHeader = cookies.map((cookie) => cookie.split(";")[0]).join("; ");
+    const headers = {
+      cookie: cookieHeader,
+      origin: ORIGIN,
+      "x-csrf-token": csrfToken,
+      "content-type": "application/json",
+    };
+
+    const requestEmailChange = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/email/change",
+      headers,
+      payload: { newEmail: "lifecycle-new@example.com", password: "lifecycle pass 123" },
+    });
+    expect(requestEmailChange.statusCode).toBe(200);
+    const changeToken = mail.sendEmailChangeConfirm.mock.calls.at(-1)?.[3] as string;
+
+    const confirm = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/change/confirm",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: changeToken },
+    });
+    expect(confirm.statusCode).toBe(200);
+
+    const oldSession = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/session",
+      headers: { cookie: cookieHeader },
+    });
+    expect(oldSession.json()).toMatchObject({ user: null });
+
+    const relogin = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        identifier: "lifecycle-new@example.com",
+        password: "lifecycle pass 123",
+        rememberMe: false,
+      },
+    });
+    expect(relogin.statusCode).toBe(200);
+    const reloginBody = relogin.json() as { csrfToken: string };
+    const reloginCookies = (
+      Array.isArray(relogin.headers["set-cookie"])
+        ? relogin.headers["set-cookie"]
+        : [relogin.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const reloginCookieHeader = reloginCookies.map((cookie) => cookie.split(";")[0]).join("; ");
+    const reloginHeaders = {
+      cookie: reloginCookieHeader,
+      origin: ORIGIN,
+      "x-csrf-token": reloginBody.csrfToken,
+      "content-type": "application/json",
+    };
+
+    const usernameChange = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/username/change",
+      headers: reloginHeaders,
+      payload: { username: "lifecycleuser2", password: "lifecycle pass 123" },
+    });
+    expect(usernameChange.statusCode).toBe(200);
+
+    const oldName = await app.inject({
+      method: "GET",
+      url: "/api/v1/users/check-username?u=lifecycleuser",
+    });
+    expect(oldName.json()).toMatchObject({ available: false, reason: "reserved" });
+
+    const deletion = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/delete",
+      headers: reloginHeaders,
+      payload: { password: "lifecycle pass 123", confirmation: "DELETE" },
+    });
+    expect(deletion.statusCode).toBe(200);
+
+    const cancelled = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        identifier: "lifecycle-new@example.com",
+        password: "lifecycle pass 123",
+        rememberMe: false,
+      },
+    });
+    expect(cancelled.statusCode).toBe(200);
+    expect(mail.sendAccountDeletionCancelled).toHaveBeenCalled();
+  });
+
+  it("demands CAPTCHA after repeated failures and rotates the session on login", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "captcha@example.com",
+        username: "captchauser",
+        password: "captcha pass 123",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const verifyToken = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: verifyToken },
+    });
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const failed = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: "captchauser", password: "wrong password", rememberMe: false },
+      });
+      expect(failed.statusCode).toBe(401);
+    }
+
+    const withoutCaptcha = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "captchauser", password: "captcha pass 123", rememberMe: false },
+    });
+    expect(withoutCaptcha.statusCode).toBe(400);
+    expect(withoutCaptcha.json()).toMatchObject({ code: "auth.captcha_failed" });
+
+    const withCaptcha = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        identifier: "captchauser",
+        password: "captcha pass 123",
+        rememberMe: false,
+        turnstileToken: "dev-bypass",
+      },
+    });
+    expect(withCaptcha.statusCode).toBe(200);
+
+    const oldCookies = (
+      Array.isArray(withCaptcha.headers["set-cookie"])
+        ? withCaptcha.headers["set-cookie"]
+        : [withCaptcha.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const oldCookieHeader = oldCookies.map((cookie) => cookie.split(";")[0]).join("; ");
+
+    // A second login with the old cookie must revoke that token, not reuse it.
+    await app.get(ValkeyService).connection.flushdb();
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: {
+        origin: ORIGIN,
+        "content-type": "application/json",
+        cookie: oldCookieHeader,
+        "x-csrf-token": (withCaptcha.json() as { csrfToken: string }).csrfToken,
+      },
+      payload: { identifier: "captchauser", password: "captcha pass 123", rememberMe: false },
+    });
+    expect(second.statusCode).toBe(200);
+
+    const oldSession = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/session",
+      headers: { cookie: oldCookieHeader },
+    });
+    expect(oldSession.json()).toMatchObject({ user: null });
   });
 });

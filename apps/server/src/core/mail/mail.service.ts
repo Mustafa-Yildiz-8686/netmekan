@@ -4,7 +4,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { AppConfigService } from "../config/app-config.service.js";
 
 interface TemplateVars {
-  username: string;
+  [key: string]: string;
 }
 
 function escapeHtml(value: string): string {
@@ -17,7 +17,7 @@ function escapeHtml(value: string): string {
 }
 
 function interpolate(template: string, vars: TemplateVars): string {
-  return template.replaceAll("{username}", vars.username);
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
 }
 
 function renderHtml(input: {
@@ -153,6 +153,184 @@ export class MailService {
     });
   }
 
+  async sendEmailChangeConfirm(
+    to: string,
+    username: string,
+    locale: Locale,
+    token: string,
+    newEmail: string,
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/email-change?token=${encodeURIComponent(token)}`;
+    await this.send({
+      to,
+      locale,
+      subject: email.emailChangeSubject,
+      heading: email.emailChangeHeading,
+      body: interpolate(email.emailChangeBody, { username, email: newEmail }),
+      action: email.emailChangeAction,
+      url,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+    });
+  }
+
+  async sendEmailChangeNotice(
+    to: string,
+    username: string,
+    locale: Locale,
+    newEmail: string,
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/me/security`;
+    await this.send({
+      to,
+      locale,
+      subject: email.emailChangeNoticeSubject,
+      heading: email.emailChangeNoticeSubject,
+      body: interpolate(email.emailChangeNoticeBody, { username, email: newEmail }),
+      action: email.resetAction,
+      url,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+    });
+  }
+
+  async sendEmailChanged(
+    to: string,
+    username: string,
+    locale: Locale,
+    newEmail: string,
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/me/security`;
+    await this.send({
+      to,
+      locale,
+      subject: email.emailChangedSubject,
+      heading: email.emailChangedSubject,
+      body: interpolate(email.emailChangedBody, { username, email: newEmail }),
+      action: email.securityAction ?? email.resetAction,
+      url,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+    });
+  }
+
+  async sendNewDeviceLogin(
+    to: string,
+    username: string,
+    locale: Locale,
+    device: string,
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/me/sessions`;
+    await this.send({
+      to,
+      locale,
+      subject: email.newDeviceSubject,
+      heading: email.newDeviceSubject,
+      body: interpolate(email.newDeviceBody, { username, device }),
+      action: email.sessionsAction ?? email.resetAction,
+      url,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+    });
+  }
+
+  async sendDataExport(to: string, username: string, locale: Locale, json: string): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/me/security`;
+    await this.send({
+      to,
+      locale,
+      subject: email.exportSubject,
+      heading: email.exportSubject,
+      body: interpolate(email.exportBody, { username }),
+      action: email.securityAction ?? email.resetAction,
+      url,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+      attachments: [
+        {
+          filename: "netmekan-veri-kopyasi.json",
+          content: json,
+          contentType: "application/json",
+        },
+      ],
+    });
+  }
+
+  async sendAccountDeletionScheduled(to: string, username: string, locale: Locale): Promise<void> {
+    await this.sendNotice(to, username, locale, "deletionScheduled");
+  }
+
+  async sendAccountDeletionCancelled(to: string, username: string, locale: Locale): Promise<void> {
+    await this.sendNotice(to, username, locale, "deletionCancelled");
+  }
+
+  async sendMfaChanged(
+    to: string,
+    username: string,
+    locale: Locale,
+    enabled: boolean,
+  ): Promise<void> {
+    await this.sendNotice(to, username, locale, enabled ? "mfaEnabled" : "mfaDisabled");
+  }
+
+  async sendContactMessage(input: {
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+    ipHash: string;
+    requestId?: string;
+  }): Promise<void> {
+    const text = [
+      `From: ${input.name} <${input.email}>`,
+      `IP hash: ${input.ipHash}`,
+      `Request: ${input.requestId ?? "-"}`,
+      "",
+      input.message,
+    ].join("\n");
+    try {
+      await this.transporter.sendMail({
+        from: this.config.env.MAIL_FROM,
+        to: this.config.env.CONTACT_INBOX,
+        replyTo: input.email,
+        subject: `[contact] ${input.subject}`,
+        text,
+      });
+    } catch (error: unknown) {
+      this.logger.error(
+        `Contact email delivery failed: ${error instanceof Error ? error.message : "unknown"}`,
+      );
+      throw error;
+    }
+  }
+
+  private async sendNotice(
+    to: string,
+    username: string,
+    locale: Locale,
+    key: "deletionScheduled" | "deletionCancelled" | "mfaEnabled" | "mfaDisabled",
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const subject = email[`${key}Subject`];
+    const body = email[`${key}Body`];
+    await this.send({
+      to,
+      locale,
+      subject,
+      heading: subject,
+      body: interpolate(body, { username }),
+      action: email.securityAction ?? email.resetAction,
+      url: `${this.config.appUrl}/${locale}/me/security`,
+      ignore: email.verifyIgnore,
+      footer: email.footer,
+    });
+  }
+
   private async send(input: {
     to: string;
     locale: Locale;
@@ -163,15 +341,19 @@ export class MailService {
     url: string;
     ignore: string;
     footer: string;
+    replyTo?: string;
+    attachments?: Array<{ filename: string; content: string; contentType: string }>;
   }): Promise<void> {
     const text = `${input.heading}\n\n${input.body}\n\n${input.action}: ${input.url}\n\n${input.ignore}\n\n${input.footer}`;
     try {
       await this.transporter.sendMail({
         from: this.config.env.MAIL_FROM,
         to: input.to,
+        replyTo: input.replyTo,
         subject: input.subject,
         text,
         html: renderHtml(input),
+        attachments: input.attachments,
         headers: {
           "X-netmekan-locale": input.locale,
         },

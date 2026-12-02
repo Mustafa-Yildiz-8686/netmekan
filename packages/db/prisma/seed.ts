@@ -165,6 +165,7 @@ async function seedOwner(roleIds: Map<string, string>): Promise<void> {
       timezone: "Europe/Istanbul",
       roleId,
       status: "active",
+      mustChangePassword: true,
       trustLevel: 4,
       termsVersionAccepted: process.env.TERMS_VERSION ?? "2026-12-02",
       privacyVersionAccepted: process.env.PRIVACY_VERSION ?? "2026-12-02",
