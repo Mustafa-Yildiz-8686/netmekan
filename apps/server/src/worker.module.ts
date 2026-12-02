@@ -5,6 +5,7 @@ import { FeatureFlagsModule } from "./core/feature-flags/feature-flags.module.js
 import { JobsModule } from "./core/jobs/jobs.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { OutboxRelay } from "./core/outbox/outbox.relay.js";
+import { MediaModule } from "./modules/media/media.module.js";
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { OutboxRelay } from "./core/outbox/outbox.relay.js";
     FeatureFlagsModule,
     JobsModule,
     OutboxModule,
+    MediaModule,
   ],
   providers: [OutboxRelay],
 })

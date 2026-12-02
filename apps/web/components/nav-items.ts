@@ -17,6 +17,7 @@ import {
 
 export type NavKey =
   | "home"
+  | "members"
   | "forum"
   | "sozluk"
   | "chat"
@@ -39,6 +40,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", href: "/", icon: Home, ready: true },
+  { key: "members", href: "/members", icon: Users, ready: true },
   { key: "forum", href: "/forum", icon: MessagesSquare, ready: false },
   { key: "sozluk", href: "/sozluk", icon: BookOpen, ready: false },
   { key: "chat", href: "/chat", icon: MessageCircle, ready: false },

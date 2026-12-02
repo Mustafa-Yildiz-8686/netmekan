@@ -39,10 +39,10 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 | Table | Key columns |
 |---|---|
-| `profiles` | user_id PK, bio_md, bio_html, signature_md, signature_html, avatar_media_id, banner_media_id, location_text, website_url, pronouns, birthday_visibility, links jsonb, profile_theme jsonb (later), stats cache (post_count, entry_count, follower_count) |
-| `follows` | follower_id, followee_id, created_at (PK both) |
-| `blocks` | blocker_id, blocked_id, created_at | Bidirectional effect enforced in services. |
-| `mutes` | muter_id, muted_id, scope (`all`,`content`,`chat`), expires_at |
+| `profiles` | Phase 3 keeps profile fields on `users` (bio, pronouns, location, website, links jsonb, signature, privacy flags, `dm_policy`, `avatar_media_id`, `banner_media_id`) instead of a 1:1 table. A separate table can come with profile themes. |
+| `follows` | follower_id, following_id, notify bool, created_at (PK follower+following) | Asymmetric; block deletes follows in both directions. |
+| `blocks` | blocker_id, blocked_id, created_at (PK both) | Silent; blocked viewer gets a 404 on the profile. |
+| `mutes` | muter_id, muted_id, until nullable, created_at (PK both) | Expiry optional. |
 | `user_settings` | user_id PK, privacy jsonb (who can DM, show online, show in search), notification prefs jsonb, content prefs (hide sensitive, language filters) |
 | `badges` | id, key, name_tr, name_en, description_tr/en, icon, tier, is_hidden |
 | `user_badges` | user_id, badge_id, granted_at, granted_by (null = automatic), reason |
@@ -53,7 +53,7 @@ This is the **logical** model. The Prisma schema in `packages/db/prisma/schema.p
 
 | Table | Key columns |
 |---|---|
-| `media` | id, owner_id, kind (`image`), purpose (`avatar`,`post`,`chat`,`listing`,`cover`…), status (`pending`,`processing`,`ready`,`rejected`), storage_key, mime, bytes, width, height, sha256 (dedupe/ban-list), variants jsonb (`{thumb, md, lg}` keys), alt_text, nsfw_score null, created_at |
+| `media` | id, owner_id, purpose (`avatar`,`banner`,`post`,`message`,`verification`), status (`pending`,`processing`,`ready`,`failed`), base_key, mime_type, size_bytes, width, height, sha256, perceptual_hash, alt_text, variants jsonb, error, is_public, created_at, deleted_at | Phase 3: temp upload in private bucket, WebP variants in public bucket; orphan cleanup after 24 h. |
 | `media_attachments` | media_id, target_type, target_id |
 
 ## 4. Forum

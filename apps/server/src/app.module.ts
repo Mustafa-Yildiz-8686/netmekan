@@ -8,6 +8,8 @@ import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
+import { MediaModule } from "./modules/media/media.module.js";
+import { ProfilesModule } from "./modules/profiles/profiles.module.js";
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { ContactModule } from "./modules/contact/contact.module.js";
     MailModule,
     AuthModule,
     ContactModule,
+    ProfilesModule,
+    MediaModule,
   ],
 })
 export class AppModule {}

@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 3: Profiles, social graph, media pipeline, user dashboard v1, _next_
+**Current phase:** Phase 4: Forum core, embedded polls, search v1, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -13,7 +13,7 @@
 | 0     | Foundations                | ✅ complete | [Lesson 00](docs/learning/phase-00-foundations.md)       | autonomous |
 | 1     | Shell, design system, i18n | ✅ complete | [Lesson 01](docs/learning/phase-01-shell-design-i18n.md) | autonomous |
 | 2     | Identity                   | ✅ complete | [Lesson 02](docs/learning/phase-02-identity.md)          | autonomous |
-| 3     | Profiles & media           | ⏳          | —                                                        | —          |
+| 3     | Profiles & media           | ✅ complete | [Lesson 03](docs/learning/phase-03-profiles-media.md)    | autonomous |
 | 4     | Forum + search v1          | ⏳          | —                                                        | —          |
 | 5     | Realtime + notifications   | ⏳          | —                                                        | —          |
 | 6     | Moderation + admin         | ⏳          | —                                                        | —          |
@@ -320,6 +320,110 @@ checkpoint approval.
 15. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
     `pnpm test:e2e` with the data services up; run a keyboard-only pass over
     `/tr/login`, `/tr/me/security`, `/tr/contact`.
+
+## Phase 3 tasks
+
+- [x] Profile fields + privacy settings on `users`; public profile page
+- [x] Follow/unfollow, block/unblock, mute/unmute with API enforcement
+- [x] Member directory with search and cursor pagination
+- [x] Dashboard v1 (`/me`): completeness, counts, security, recent media
+- [x] Profile settings UI + avatar/banner upload
+- [x] S3 storage wrapper (SeaweedFS dev), bucket bootstrap, presigned PUT
+- [x] Media worker: magic bytes, pixel limit, EXIF stripping, WebP variants,
+      SHA-256/perceptual hash, quotas, orphan cleanup
+- [x] Public/private media serving with cache and `nosniff` headers
+- [x] Unit test for EXIF stripping and renamed-PHP rejection
+- [x] Integration tests for profile privacy, follow and block
+- [x] Lesson 03, glossary, phase report
+- [ ] Hover cards, profile activity tabs backed by content (Phase 4+)
+- [ ] Signed private URLs for DM/dating recipients (later modules)
+- [ ] Caddy public-media serving (Phase 8)
+
+## Phase 3 report
+
+**What is built.**
+
+- Profile fields on `users` (bio, pronouns, location, website, links, signature,
+  privacy switches, DM policy) with `PATCH /me/profile`; public profile
+  `/u/:username` returns viewer state (self/following/muted/blocked/canDm).
+- Follow, block and mute tables and endpoints; block removes follows both ways
+  and makes the profile a 404 for the blocked user; member directory with
+  case-insensitive search and keyset pagination; dashboard v1 with completeness,
+  counts, MFA/session status and recent media.
+- S3 storage wrapper with automatic bucket creation in development; presigned
+  PUTs to a temp key in the private bucket; completion verifies size and type
+  via HEAD before enqueueing.
+- Dedicated BullMQ `media` queue and worker: magic-byte detection, 40 MP limit,
+  auto-orient, WebP variants (avatar 64/128/256/512, banner 800/1600, post
+  thumb/md/lg), EXIF/GPS stripping, SHA-256 and average hash, quota by trust
+  level, orphan cleanup every 6 h.
+- Public media serving with a one-year immutable cache and `nosniff`; private
+  media owner-only for now.
+- Profile settings UI with client-side square/wide crop, canvas WebP encode,
+  direct browser PUT and status polling; avatar/banner auto-attach; dashboard and
+  members pages; navigation entry.
+- Tests: media processor unit tests (EXIF empty, PHP renamed to `.jpg` rejected),
+  integration tests for profile privacy/follow/block, E2E profile edit through
+  the UI and axe on new pages.
+
+**Deviations from the plan.**
+
+- Profile fields live on `users`, not a separate `profiles` table; 1:1 fields did
+  not justify a join (ADR 0007).
+- Public media is streamed through the API in development rather than served by
+  Caddy/S3; production keeps the same URL shape behind Caddy (Phase 8).
+- Post uploads have API/worker support but no composer UI yet; the forum phase
+  uses it.
+- Activity tabs show an empty state until forum content exists.
+- Hover cards and signed private-media recipients are deferred with their
+  modules.
+
+**Known issues.**
+
+- S3: a stuck worker leaves media in `processing`; retries exist, but an operator
+  should check the worker log. A reconciliation job can be added later.
+- S3: public media URLs are UUIDv7-based and unguessable enough for public
+  images; they must never be used for private media.
+- S3: SeaweedFS CORS currently allows the development origin; production bucket
+  CORS must be restricted to the site origin.
+- S4: E2E does not start the worker, so avatar processing is covered by unit
+  tests and the manual checklist instead of Playwright.
+
+**Metrics.** 49 unit tests (24 server, 22 UI contrast, 3 i18n), 9 integration
+tests, 11 E2E tests, 472 translation keys, 6 migrations, 3 new tables
+(`follows`, `blocks`, `mutes`) plus `media`. Quality commands green on 2026-12-02.
+
+**Time spent.** One autonomous agent session on 2026-12-02.
+
+**Lesson:** [Phase 3 — Profiles, social graphs and files](docs/learning/phase-03-profiles-media.md).
+**ADR:** [0007 — Profiles, social graph and the media pipeline](docs/adr/0007-profiles-social-media.md).
+
+### Manual test checklist (owner, ~15 min)
+
+1. Start the data services and `pnpm dev`; log in and open `/tr/me`. Check the
+   completeness bar, counts and security card.
+2. Open `/tr/me/settings`. Change the display name, bio, location and signature;
+   save. Reload and confirm the values persist.
+3. Upload an avatar (any photo). Watch DevTools → Network: presigned PUT to
+   :8333, then polling until ready. The avatar appears on `/tr/me/settings` and
+   `/tr/u/<username>`.
+4. Upload a banner; confirm it appears as the cover on your profile.
+5. Open `/tr/members`, search for another account, open its profile, follow it.
+   Your dashboard follower/following counts should change.
+6. From the other account (or a private window), block/unblock and confirm the
+   blocked viewer sees "Profil bulunamadı" and cannot follow.
+7. Set `profileVisible=false` in settings; log out and open your profile: 404.
+   Log in and it is visible again.
+8. Use `curl`/Adminer to inspect `media`: status `ready`, dimensions, sha256,
+   variants. Open the public bucket in the SeaweedFS UI and confirm no temp file
+   remains.
+9. Download a stored variant and inspect it with `exiftool` or Python PIL: no
+   EXIF/GPS.
+10. Try uploading a text file renamed `.jpg` through `curl`; the worker must mark
+    it `failed` with `unsupported file type`.
+11. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then
+    `pnpm test:e2e`; run a keyboard pass over `/tr/members`, `/tr/u/<username>`
+    and `/tr/me/settings`.
 
 ## Owner feedback
 

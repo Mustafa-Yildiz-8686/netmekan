@@ -661,4 +661,130 @@ describe("identity flow with real Postgres and Valkey", () => {
     });
     expect(oldSession.json()).toMatchObject({ user: null });
   });
+
+  it("enforces profile privacy, follows and blocks at the API boundary", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "profile pass 123",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "profile pass 123", rememberMe: false },
+      });
+      expect(login.statusCode).toBe(200);
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      const cookie = cookies.map((value) => value.split(";")[0]).join("; ");
+      return {
+        id: body.user.id,
+        headers: { cookie, origin: ORIGIN, "x-csrf-token": body.csrfToken },
+      };
+    }
+
+    const alice = await createUser("alice@example.com", "aliceuser");
+    const bob = await createUser("bob@example.com", "bobuser");
+
+    const update = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/me/profile",
+      headers: alice.headers,
+      payload: { displayName: "Alice", bio: "Merhaba", website: "https://example.com" },
+    });
+    expect(update.statusCode).toBe(200);
+    expect(update.json()).toMatchObject({ displayName: "Alice", bio: "Merhaba" });
+
+    const follow = await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${alice.id}/follow`,
+      headers: bob.headers,
+    });
+    expect(follow.statusCode).toBe(200);
+
+    const profile = await app.inject({ method: "GET", url: "/api/v1/users/aliceuser" });
+    expect(profile.json()).toMatchObject({
+      stats: { followers: 1 },
+      viewer: { isFollowing: false, canDm: true },
+    });
+
+    const block = await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${bob.id}/block`,
+      headers: alice.headers,
+    });
+    expect(block.statusCode).toBe(200);
+
+    const hidden = await app.inject({
+      method: "GET",
+      url: "/api/v1/users/aliceuser",
+      headers: { cookie: bob.headers.cookie },
+    });
+    expect(hidden.statusCode).toBe(404);
+
+    const blockedFollow = await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${alice.id}/follow`,
+      headers: bob.headers,
+    });
+    expect(blockedFollow.statusCode).toBe(403);
+
+    const unblock = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/users/${bob.id}/block`,
+      headers: alice.headers,
+    });
+    expect(unblock.statusCode).toBe(200);
+
+    const visible = await app.inject({
+      method: "GET",
+      url: "/api/v1/users/aliceuser",
+      headers: { cookie: bob.headers.cookie },
+    });
+    expect(visible.statusCode).toBe(200);
+
+    const privacy = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/me/profile",
+      headers: alice.headers,
+      payload: { profileVisible: false, hideFromSearch: true },
+    });
+    expect(privacy.statusCode).toBe(200);
+
+    const anonymous = await app.inject({ method: "GET", url: "/api/v1/users/aliceuser" });
+    expect(anonymous.statusCode).toBe(404);
+
+    const members = await app.inject({
+      method: "GET",
+      url: "/api/v1/members?q=alice",
+    });
+    expect(members.json()).toMatchObject({ items: [] });
+  });
 });

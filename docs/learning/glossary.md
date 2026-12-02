@@ -131,6 +131,37 @@ lesson.
 | **Grace period**                      | A reversible waiting window before an irreversible action.                                 | 30-day account deletion.                              | 02     |
 | **Email deliverability**              | Whether mail reaches the inbox: SPF, DKIM, DMARC, reputation.                              | Mailpit in dev; real domain in Phase 8.               | 02     |
 
+## Files, storage and the social graph (Phase 3)
+
+| Term                              | Definition                                                              | In netmekan                                 | Lesson |
+| --------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------- | ------ |
+| **Object storage**                | A service storing immutable blobs addressed by key, accessed over HTTP. | SeaweedFS via the S3 API.                   | 03     |
+| **Bucket**                        | A namespace of objects in S3.                                           | `netmekan-public`, `netmekan-private`.      | 03     |
+| **Key**                           | The unique path/name of an object inside a bucket.                      | `media/2026/12/<id>/128.webp`.              | 03     |
+| **S3 API**                        | The de-facto HTTP API for object storage, supported by many vendors.    | `@aws-sdk/client-s3`.                       | 03     |
+| **Presigned URL**                 | A time-limited URL carrying a signature that authorises one operation.  | 5-minute PUT for an upload.                 | 03     |
+| **Content-Length / Content-Type** | HTTP headers describing body size and media type.                       | Signed in the presigned PUT and re-checked. | 03     |
+| **MIME type**                     | A label such as `image/webp`; declarative and untrusted.                | Allow-list on upload.                       | 03     |
+| **Magic bytes**                   | The first bytes of a file that identify its real format.                | `file-type` before decoding.                | 03     |
+| **MIME sniffing**                 | Guessing a type from content; can turn an image into executable HTML.   | Prevented with `nosniff` + fixed type.      | 03     |
+| **libvips / sharp**               | A fast image processing library and its Node binding.                   | Worker re-encode pipeline.                  | 03     |
+| **EXIF**                          | Metadata embedded in photos (camera, time, GPS).                        | Stripped by re-encoding.                    | 03     |
+| **GPS metadata**                  | Location coordinates inside a photo.                                    | Test asserts variants have none.            | 03     |
+| **WebP / AVIF**                   | Modern image formats with better compression than JPEG/PNG.             | WebP variants now; AVIF optional.           | 03     |
+| **Cover vs inside resize**        | Crop to fill an exact box vs fit within a box without upscaling.        | Avatars/banners cover; posts inside.        | 03     |
+| **Perceptual hash**               | A short fingerprint of image appearance, robust to small changes.       | 64-bit average hash stored.                 | 03     |
+| **Quota**                         | A per-user limit over a time window.                                    | Daily bytes by trust level.                 | 03     |
+| **Orphan upload**                 | A presigned upload that was never completed/attached.                   | Deleted after 24 h by a job.                | 03     |
+| **CDN**                           | A geographically distributed cache in front of storage.                 | Phase 8 for public media.                   | 03     |
+| **Signed URL (read)**             | A time-limited URL granting read access to a private object.            | Future DM/dating media.                     | 03     |
+| **Social graph**                  | Users as nodes and follow/block/mute edges.                             | `follows`, `blocks`, `mutes`.               | 03     |
+| **Asymmetric follow**             | A follows B without B following A.                                      | Twitter/Discourse model.                    | 03     |
+| **Block**                         | A one-way action with bidirectional effect: neither sees/interacts.     | Profile 404, follow 403.                    | 03     |
+| **Mute**                          | Hiding someone's content without telling them.                          | Optional expiry.                            | 03     |
+| **Cursor pagination**             | Paging by a stable key instead of an offset.                            | Members ordered by `(createdAt,id)`.        | 03     |
+| **Composite primary key**         | A primary key made of two or more columns.                              | `(follower_id, following_id)`.              | 03     |
+| **Worker queue**                  | A background job system that decouples slow work from requests.         | BullMQ `media` queue.                       | 03     |
+
 ## Add later
 
 Terms are added at the end of the phase that introduces them: cookies and CSRF

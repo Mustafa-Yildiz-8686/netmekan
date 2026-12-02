@@ -72,6 +72,10 @@ export function apiPost<T>(path: string, body: unknown, withCsrf = false): Promi
   return request<T>(path, { method: "POST", body: JSON.stringify(body) }, withCsrf);
 }
 
+export function apiPatch<T>(path: string, body: unknown, withCsrf = true): Promise<ApiResult<T>> {
+  return request<T>(path, { method: "PATCH", body: JSON.stringify(body) }, withCsrf);
+}
+
 export function apiDelete<T>(path: string, body?: unknown, withCsrf = true): Promise<ApiResult<T>> {
   return request<T>(
     path,

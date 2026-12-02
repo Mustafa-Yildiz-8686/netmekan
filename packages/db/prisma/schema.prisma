@@ -35,6 +35,27 @@ enum ConsentKind {
   dating_special_data
 }
 
+enum DmPolicy {
+  everyone
+  following
+  nobody
+}
+
+enum MediaPurpose {
+  avatar
+  banner
+  post
+  message
+  verification
+}
+
+enum MediaStatus {
+  pending
+  processing
+  ready
+  failed
+}
+
 model Role {
   id              String           @id
   key             String           @unique
@@ -81,6 +102,22 @@ model User {
   status                 UserStatus    @default(active)
   mustChangePassword     Boolean       @default(false) @map("must_change_password")
   deletionRequestedAt    DateTime?     @map("deletion_requested_at") @db.Timestamptz(6)
+  bio                    String?       @db.Text
+  pronouns               String?
+  location               String?
+  website                String?
+  links                  Json?
+  signature              String?       @db.VarChar(300)
+  showOnlineStatus       Boolean       @default(true) @map("show_online_status")
+  showLastSeen           Boolean       @default(true) @map("show_last_seen")
+  showFollowers          Boolean       @default(true) @map("show_followers")
+  profileVisible         Boolean       @default(true) @map("profile_visible")
+  hideFromSearch         Boolean       @default(false) @map("hide_from_search")
+  dmPolicy               DmPolicy      @default(everyone) @map("dm_policy")
+  avatarMediaId          String?       @map("avatar_media_id")
+  avatarMedia            Media?        @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  bannerMediaId          String?       @map("banner_media_id")
+  bannerMedia            Media?        @relation("UserBanner", fields: [bannerMediaId], references: [id], onDelete: SetNull)
   trustLevel             Int           @default(0) @map("trust_level")
   reputation             Int           @default(0)
   isBot                  Boolean       @default(false) @map("is_bot")
@@ -98,9 +135,83 @@ model User {
   mfaTotp           MfaTotp?
   mfaRecoveryCodes  MfaRecoveryCode[]
   usernameHistory   UsernameHistory[]
+  following         Follow[]        @relation("Follower")
+  followers         Follow[]        @relation("Following")
+  blocksMade        Block[]         @relation("Blocker")
+  blocksReceived    Block[]         @relation("Blocked")
+  mutesMade         Mute[]          @relation("Muter")
+  mutesReceived     Mute[]          @relation("Muted")
+  media             Media[]         @relation("MediaOwner")
 
   @@index([status])
+  @@index([usernameNormalized])
   @@map("users")
+}
+
+model Follow {
+  followerId  String   @map("follower_id")
+  followingId String   @map("following_id")
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  notify      Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+  @@map("follows")
+}
+
+model Block {
+  blockerId String   @map("blocker_id")
+  blockedId String   @map("blocked_id")
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+model Mute {
+  muterId   String    @map("muter_id")
+  mutedId   String    @map("muted_id")
+  muter     User      @relation("Muter", fields: [muterId], references: [id], onDelete: Cascade)
+  muted     User      @relation("Muted", fields: [mutedId], references: [id], onDelete: Cascade)
+  until     DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([muterId, mutedId])
+  @@index([mutedId])
+  @@map("mutes")
+}
+
+model Media {
+  id             String       @id
+  ownerId        String       @map("owner_id")
+  owner          User         @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  purpose        MediaPurpose
+  status         MediaStatus  @default(pending)
+  baseKey        String?      @map("base_key")
+  mimeType       String       @map("mime_type")
+  sizeBytes      Int          @map("size_bytes")
+  width          Int?
+  height         Int?
+  sha256         String?
+  perceptualHash String?      @map("perceptual_hash")
+  altText        String?      @map("alt_text")
+  variants       Json?
+  error          String?
+  isPublic       Boolean      @default(true) @map("is_public")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  avatars        User[]       @relation("UserAvatar")
+  banners        User[]       @relation("UserBanner")
+
+  @@index([ownerId, createdAt])
+  @@index([status])
+  @@map("media")
 }
 
 model Session {

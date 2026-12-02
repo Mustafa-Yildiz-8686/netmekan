@@ -63,6 +63,25 @@ test("register, verify email, log in, show the session and log out", async ({
   const sessionCookie = cookies.find((cookie) => cookie.name === "__Host-nm_session");
   expect(sessionCookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
 
+  await page.goto("/tr/me");
+  await expect(page.getByRole("heading", { level: 1, name: "Kontrol paneli" })).toBeVisible();
+
+  await page.goto("/tr/me/settings");
+  await page.getByLabel("Görünen ad").fill("E2E Kullanıcı");
+  await page.getByLabel("Hakkında").fill("E2E test profili.");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await expect(page.getByText("Profilin kaydedildi.")).toBeVisible();
+
+  await page.goto(`/tr/u/${username}`);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E Kullanıcı" })).toBeVisible();
+  await expect(page.getByText("E2E test profili.")).toBeVisible();
+
+  await page.goto("/tr/members");
+  await page.getByPlaceholder("Kullanıcı adı veya görünen ad ara").fill(username);
+  await page.getByRole("button", { name: "Ara", exact: true }).click();
+  await expect(page.getByText(`@${username}`).first()).toBeVisible();
+
+  await page.goto("/tr");
   await page.getByRole("button", { name: "Çıkış yap" }).click();
   await expect(page).toHaveURL(/\/tr$/);
   await expect(page.getByRole("link", { name: "Giriş yap" })).toBeVisible();
