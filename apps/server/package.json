@@ -6,10 +6,10 @@
   "type": "module",
   "main": "dist/main.api.js",
   "scripts": {
-    "dev": "concurrently -k -n api,realtime,worker -c blue,green,yellow \"pnpm dev:api\" \"pnpm dev:realtime\" \"pnpm dev:worker\"",
-    "dev:api": "tsx watch src/main.api.ts",
-    "dev:realtime": "tsx watch src/main.realtime.ts",
-    "dev:worker": "tsx watch src/main.worker.ts",
+    "dev": "pnpm build && concurrently -k -n compile,api,realtime,worker -c gray,blue,green,yellow \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch dist/main.api.js\" \"node --watch dist/main.realtime.js\" \"node --watch dist/main.worker.js\"",
+    "dev:api": "nest start --watch --entryFile main.api",
+    "dev:realtime": "nest start --watch --entryFile main.realtime",
+    "dev:worker": "nest start --watch --entryFile main.worker",
     "build": "tsc -p tsconfig.build.json",
     "start:api": "node dist/main.api.js",
     "start:realtime": "node dist/main.realtime.js",
@@ -48,6 +48,7 @@
   },
   "devDependencies": {
     "@netmekan/config": "workspace:*",
+    "@nestjs/cli": "12.0.15",
     "@nestjs/testing": "12.6.3",
     "@swc/core": "1.16.22",
     "@testcontainers/postgresql": "12.2.2",

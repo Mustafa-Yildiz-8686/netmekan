@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint app e2e lib i18n proxy.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --passWithNoTests --exclude \"e2e/**\"",
     "e2e": "playwright test",
     "clean": "rm -rf .next coverage playwright-report test-results"
