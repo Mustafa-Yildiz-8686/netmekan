@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@netmekan/contracts": "workspace:*",
+    "@netmekan/games": "workspace:*",
     "@netmekan/i18n": "workspace:*",
     "@netmekan/ui": "workspace:*",
     "lucide-react": "1.86.0",

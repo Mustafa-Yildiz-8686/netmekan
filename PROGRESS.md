@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 13: Games, _next_
+**Current phase:** Phase 14: Multiplayer games, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -23,7 +23,7 @@
 | 10    | News & newsletter          | ✅ complete | [Lesson 10](docs/learning/phase-10-news.md)                   | autonomous |
 | 11    | Sözlük + knowledge         | ✅ complete | [Lesson 11](docs/learning/phase-11-sozluk.md)                 | autonomous |
 | 12    | Polls & debate             | ✅ complete | [Lesson 12](docs/learning/phase-12-polls-debate.md)           | autonomous |
-| 13    | Games (single) + points    | ⏳          | —                                                             | —          |
+| 13    | Games (single) + points    | ✅ complete | [Lesson 13](docs/learning/phase-13-games.md)                  | autonomous |
 | 14    | Multiplayer games          | ⏳          | —                                                             | —          |
 | 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
 | 16    | AI bots                    | ⏳          | —                                                             | —          |
@@ -1061,6 +1061,56 @@ than migrating it.
 7. Check that the winner is the side with the larger vote shift, not the most
    post-debate votes.
 8. Create an account after the start snapshot and confirm its vote is refused.
+
+## Phase 13 tasks
+
+- [x] `packages/games` deterministic MergeGame engine + tests
+- [x] `game_sessions` and double-entry `points_ledger_entries`
+- [x] Server-issued seeds, solo and daily modes
+- [x] Merge replay verification; tampered score rejected
+- [x] Snake plausibility checks, unverified label, no points
+- [x] Leaderboards (daily/weekly/monthly/all) with per-user dedupe
+- [x] Game badges and idempotent grants
+- [x] `/games`, `/games/merge`, `/games/snake`, points balance
+- [x] Integration test: replay, tamper, ledger, leaderboard
+- [ ] Other six single-player games
+- [ ] Snake input-log replay, Valkey boards, Glicko-2
+- [ ] Tournaments, streaks and daily freeze
+
+## Phase 13 report
+
+**What is built.** A games portal with a deterministic 2048-like game
+(“Birleştir”), a canvas snake game, server-issued sessions, replay verification,
+daily seeds, leaderboards, achievement badges, and a double-entry points ledger.
+The merge client and server share the engine from `packages/games`.
+
+**Verified.** Unit tests cover deterministic seeds, one-merge-per-move rules,
+valid replay and invalid move rejection. Integration test starts a session,
+tampers the score (+1) and receives `400 game.score_mismatch`, submits the true
+score and receives `verified=true`, checks the user/system ledger entries sum to
+zero, and sees the player on the leaderboard. Manual API runs awarded 7 NP and
+three badges for a score of 1232. 18 integration tests pass.
+
+**Deviations.** Only two of eight planned games ship. Snake scores are
+plausibility-checked, not replayed, and are excluded from points and the verified
+leaderboard. Leaderboards are SQL queries, not Valkey sorted sets. No Glicko-2,
+tournaments, streaks or multiplayer yet.
+
+**Lesson:** [Phase 13 — Games, score integrity and points](docs/learning/phase-13-games.md).
+**ADR:** [0017 — Deterministic games and the points ledger](docs/adr/0017-games-points.md).
+
+### Manual test checklist (owner, ~8 min)
+
+1. Open `/tr/games`; the points balance and two game cards are visible.
+2. Play Birleştir with arrow keys; merge tiles and watch the score.
+3. Submit; the result says “doğrulanmış” and awards NP.
+4. Open DevTools, edit the submitted score, or replay the API call with a
+   different score; the server rejects it.
+5. Start the daily challenge; the board is the same for another account today.
+6. Play Snake; after dying, the score is stored as “doğrulanmamış” and awards no
+   points.
+7. Check `/tr/games`; your best and the leaderboard update.
+8. Check your profile/achievements endpoint for the game badges.
 
 ## Owner feedback
 

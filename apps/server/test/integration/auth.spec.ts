@@ -10,6 +10,7 @@ import { AppModule } from "../../src/app.module.js";
 import { MailService } from "../../src/core/mail/mail.service.js";
 import { ValkeyService } from "../../src/core/valkey/valkey.service.js";
 import { PrismaService } from "../../src/core/database/prisma.service.js";
+import { MergeGame } from "@netmekan/games";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -1835,6 +1836,108 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect((closed.json() as { debate: { winnerSide: string | null } }).debate.winnerSide).toBe(
       "con",
     );
+  });
+
+  it("verifies game replays, rejects tampered scores and writes a double-entry ledger", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "game-player@example.com",
+        username: "gameplayer",
+        password: "game pass 12345",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token },
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "gameplayer", password: "game pass 12345", rememberMe: false },
+    });
+    const body = login.json() as { user: { id: string }; csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const headers = {
+      cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+      origin: ORIGIN,
+      "x-csrf-token": body.csrfToken,
+      "content-type": "application/json",
+    };
+
+    const started = await app.inject({
+      method: "POST",
+      url: "/api/v1/games/merge/sessions",
+      headers,
+      payload: { mode: "solo" },
+    });
+    expect(started.statusCode).toBe(200);
+    const session = started.json() as { id: string; seed: string };
+    const game = new MergeGame(session.seed);
+    const moves: string[] = [];
+    const directions = ["left", "up", "right", "down"] as const;
+    for (let index = 0; index < 80 && !game.over; index += 1) {
+      const direction = directions[index % 4]!;
+      if (game.move(direction).moved) moves.push(direction);
+    }
+    await app.get(PrismaService).gameSession.update({
+      where: { id: session.id },
+      data: { startedAt: new Date(Date.now() - 5_000) },
+    });
+
+    const tampered = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/merge/sessions/${session.id}/score`,
+      headers,
+      payload: { score: game.score + 1, moves, durationMs: 5_000 },
+    });
+    expect(tampered.statusCode).toBe(400);
+    expect((tampered.json() as { code: string }).code).toBe("game.score_mismatch");
+
+    const valid = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/merge/sessions/${session.id}/score`,
+      headers,
+      payload: { score: game.score, moves, durationMs: 5_000 },
+    });
+    expect(valid.statusCode).toBe(200);
+    const result = valid.json() as { verified: boolean; pointsAwarded: number; best: number };
+    expect(result.verified).toBe(true);
+    expect(result.best).toBe(game.score);
+
+    const ledger = await app.get(PrismaService).pointsLedgerEntry.findMany({
+      where: { sourceType: "game_session", sourceId: session.id },
+    });
+    expect(ledger).toHaveLength(2);
+    expect(ledger.reduce((sum, entry) => sum + entry.delta, 0)).toBe(0);
+    expect(ledger.find((entry) => entry.accountType === "user")?.delta).toBe(result.pointsAwarded);
+
+    const leaderboard = await app.inject({
+      method: "GET",
+      url: "/api/v1/games/merge/leaderboard?period=all",
+    });
+    expect(leaderboard.json()).toMatchObject({
+      items: [{ username: "gameplayer", score: game.score, verified: true }],
+    });
   });
 
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { InfrastructureModule } from "./core/infrastructure.module.js";
 import { createAppLoggerModule } from "./core/logger/logger.module.js";
 import { FeatureFlagsModule } from "./core/feature-flags/feature-flags.module.js";
+import { GamesModule } from "./modules/games/games.module.js";
 import { HealthModule } from "./core/health/health.module.js";
 import { MetricsModule } from "./core/metrics/metrics.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
@@ -46,6 +47,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     NewsletterModule,
     SozlukModule,
     PollsModule,
+    GamesModule,
   ],
 })
 export class AppModule {}

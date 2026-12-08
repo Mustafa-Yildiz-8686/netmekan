@@ -19,7 +19,7 @@ const flags = [
   { key: "chat", enabled: true },
   { key: "news", enabled: true },
   { key: "sozluk", enabled: true },
-  { key: "games", enabled: false },
+  { key: "games", enabled: true },
 ] as const;
 
 const settings = [
@@ -548,6 +548,34 @@ async function seedBadges(): Promise<void> {
       nameEn: "Autobiographer",
       description: "Completed the profile bio",
       tier: "bronze" as const,
+    },
+    {
+      key: "game-first",
+      nameTr: "İlk oyun",
+      nameEn: "First Game",
+      description: "Finished a game",
+      tier: "bronze" as const,
+    },
+    {
+      key: "game-merge-128",
+      nameTr: "128 ustası",
+      nameEn: "128 Master",
+      description: "Reached 128 in Birleştir",
+      tier: "silver" as const,
+    },
+    {
+      key: "game-merge-512",
+      nameTr: "512 efsanesi",
+      nameEn: "512 Legend",
+      description: "Reached 512 in Birleştir",
+      tier: "gold" as const,
+    },
+    {
+      key: "game-ten",
+      nameTr: "Oyun kurdu",
+      nameEn: "Game Veteran",
+      description: "Finished 10 games",
+      tier: "silver" as const,
     },
     {
       key: "founding-member",

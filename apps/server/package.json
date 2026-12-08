@@ -33,6 +33,7 @@
     "@nestjs/websockets": "12.6.3",
     "@netmekan/contracts": "workspace:*",
     "@netmekan/db": "workspace:*",
+    "@netmekan/games": "workspace:*",
     "@netmekan/i18n": "workspace:*",
     "@netmekan/markdown": "workspace:*",
     "@node-rs/argon2": "2.2.2",

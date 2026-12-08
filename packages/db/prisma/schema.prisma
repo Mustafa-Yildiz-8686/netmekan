@@ -286,6 +286,7 @@ model User {
   debatesPro        Debate[]            @relation("DebateProUser")
   debatesCon        Debate[]            @relation("DebateConUser")
   debateVotes       DebateVote[]
+  gameSessions      GameSession[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1133,6 +1134,52 @@ model DebateVote {
 
   @@id([debateId, userId, phase])
   @@map("debate_votes")
+}
+
+enum GameSessionStatus {
+  open
+  finished
+}
+
+model GameSession {
+  id          String            @id
+  userId      String            @map("user_id")
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameKey     String            @map("game_key")
+  mode        String            @default("solo")
+  seed        String
+  status      GameSessionStatus @default(open)
+  score       Int?
+  durationMs  Int?              @map("duration_ms")
+  moves       Json?
+  verified    Boolean           @default(false)
+  startedAt   DateTime          @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt     DateTime?         @map("ended_at") @db.Timestamptz(6)
+
+  @@index([gameKey, score])
+  @@index([gameKey, mode, endedAt])
+  @@index([userId, gameKey, endedAt])
+  @@map("game_sessions")
+}
+
+/// Double-entry points ledger: every grant writes a positive user entry and a
+/// negative system entry under one transaction id. Balances are derived, never
+/// stored as a mutable counter.
+model PointsLedgerEntry {
+  id            String   @id
+  transactionId String   @map("transaction_id")
+  accountType   String   @map("account_type")
+  accountId     String   @map("account_id")
+  delta         Int
+  reason        String
+  sourceType    String?  @map("source_type")
+  sourceId      String?  @map("source_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([transactionId, accountType, accountId])
+  @@index([accountType, accountId, createdAt])
+  @@index([sourceType, sourceId])
+  @@map("points_ledger_entries")
 }
 
 model Notification {

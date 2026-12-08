@@ -46,7 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "chat", href: "/chat", icon: MessageCircle, ready: true },
   { key: "news", href: "/news", icon: Newspaper, ready: true },
   { key: "debate", href: "/debate", icon: Scale, ready: true },
-  { key: "games", href: "/games", icon: Gamepad2, ready: false },
+  { key: "games", href: "/games", icon: Gamepad2, ready: true },
   { key: "cinema", href: "/cinema", icon: Clapperboard, ready: false },
   { key: "market", href: "/market", icon: Store, ready: false },
   { key: "learn", href: "/learn", icon: GraduationCap, ready: false },

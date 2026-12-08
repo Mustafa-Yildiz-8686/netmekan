@@ -16,6 +16,7 @@ export * from "./chat";
 export * from "./news";
 export * from "./sozluk";
 export * from "./polls";
+export * from "./games";
 
 export const ServiceNameSchema = z.enum(["api", "realtime", "worker"]);
 export type ServiceName = z.infer<typeof ServiceNameSchema>;
