@@ -1,4 +1,4 @@
-/* global self, caches */
+/* global self, caches, clients */
 const CACHE = "netmekan-v1";
 const OFFLINE = ["/tr/offline", "/en/offline"];
 
@@ -54,4 +54,38 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "netmekan", body: "Yeni bildirim", url: "/tr/notifications" };
+  try {
+    payload = event.data ? event.data.json() : payload;
+  } catch {
+    /* keep default */
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "netmekan", {
+      body: payload.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: payload.url || "/tr/notifications" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url =
+    event.notification.data && event.notification.data.url ? event.notification.data.url : "/";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if ("focus" in client) {
+          client.navigate(url);
+          return client.focus();
+        }
+      }
+      return clients.openWindow(url);
+    }),
+  );
 });

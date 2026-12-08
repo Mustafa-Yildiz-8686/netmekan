@@ -56,7 +56,8 @@
     "modern": "Modern",
     "language": "Language",
     "turkish": "Türkçe",
-    "english": "English"
+    "english": "English",
+    "portal": "Portal (classic)"
   },
   "Home": {
     "eyebrow": "Phase 1 · Shell, design system and two languages",
@@ -1092,5 +1093,16 @@
     "ask": "Ask",
     "remaining": "remaining",
     "forumNote": "Note: forum/chat triggers land in the next slice; you can test the bot here now. The key never reaches the client."
+  },
+  "Push": {
+    "title": "Notifications",
+    "description": "Allow browser notifications so you do not miss event and message reminders.",
+    "enable": "Enable notifications",
+    "test": "Send a test notification",
+    "unsupported": "This browser does not support push notifications.",
+    "denied": "Notification permission was not granted.",
+    "enabled": "This device is registered for notifications.",
+    "sent": "Sent to {count} devices.",
+    "notConfigured": "VAPID keys are not configured on the server; an admin must add them to .env."
   }
 }

@@ -63,6 +63,10 @@ export const envSchema = z.object({
   TURNSTILE_SITE_KEY: z.string().default("1x00000000000000000000AA"),
   TURNSTILE_SECRET: z.string().default("1x0000000000000000000000000000000AA"),
 
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default("mailto:owner@netmekan.local"),
+
   PAYMENT_WEBHOOK_SECRET: z.string().min(16).default("dev-fakepay-webhook-secret"),
 
   SMTP_HOST: z.string().default("localhost"),

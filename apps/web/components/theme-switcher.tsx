@@ -34,7 +34,7 @@ export function ThemeSwitcher() {
       setMode(storedMode);
     }
     const storedTheme = readCookie(THEME_COOKIE);
-    if (storedTheme === "modern") setTheme(storedTheme);
+    if (storedTheme === "modern" || storedTheme === "portal") setTheme(storedTheme);
   }, []);
 
   function chooseMode(next: ModePreference) {
@@ -67,6 +67,14 @@ export function ThemeSwitcher() {
             <span className="size-4" />
           )}
           {t("modern")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => chooseTheme("portal")}>
+          {theme === "portal" ? (
+            <Check aria-hidden="true" className="size-4" />
+          ) : (
+            <span className="size-4" />
+          )}
+          {t("portal")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t("mode")}</DropdownMenuLabel>

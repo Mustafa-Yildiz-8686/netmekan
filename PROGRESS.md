@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 20: PWA push + Portal theme, _next_
+**Current phase:** Phase 21: Dating (legal gate), _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -30,7 +30,7 @@
 | 17    | Marketplace & payments     | ✅ complete | [Lesson 17](docs/learning/phase-17-marketplace.md)            | autonomous |
 | 18    | Learning & student hub     | ✅ slice    | [Lesson 15](docs/learning/phase-15-learning.md)               | autonomous |
 | 19    | Events & groups            | ✅ slice    | [Lesson 16](docs/learning/phase-16-events-groups.md)          | autonomous |
-| 20    | PWA push + Portal theme    | ⏳          | —                                                             | —          |
+| 20    | PWA push + Portal theme    | ✅ slice    | [Lesson 20](docs/learning/phase-20-pwa-push-theme.md)         | autonomous |
 | 21    | Dating (legal gate)        | ⏳          | —                                                             | —          |
 | 22    | Scale & advanced ops       | ⏳          | —                                                             | —          |
 
@@ -1381,6 +1381,48 @@ SSRF policy.
 4. Ask a prompt; the reply and token estimate appear.
 5. Exhaust the budget in the DB; the next ask is refused with no provider call.
 6. Inspect `ai_credentials.key_encrypted`; it is JSON ciphertext, not the key.
+
+## Phase 20 tasks
+
+- [x] Push subscription schema + subscribe/unsubscribe/test endpoints
+- [x] VAPID env placeholders; feature disabled cleanly without keys
+- [x] web-push sending + 404/410 cleanup
+- [x] Service worker push and notification-click handlers
+- [x] `/me/push` UI
+- [x] Portal theme tokens (light/dark) + switcher entry
+- [ ] Automatic push on new notifications
+- [ ] Device management UI, VAPID rotation runbook
+- [ ] Automated Portal contrast checks, per-type push preferences
+
+## Phase 20 report
+
+**What is built.** Web push plumbing (per-device subscriptions, VAPID-gated
+sending, dead endpoint cleanup, test notification), service-worker push
+handlers, a `/me/push` settings page, and a second “Portal” theme with light and
+dark tokens integrated into the existing switcher.
+
+**Verified.** Typecheck/lint/build pass; push endpoints require auth and return
+`enabled=false` without VAPID keys; the Portal theme is selectable and persists
+through the cookie. No automated browser push test (needs a real push service
+and keys).
+
+**Deviations.** Notifications do not yet fan out to push automatically. The
+owner must generate VAPID keys and set them in `.env`. No device list/removal UI
+or automated Portal contrast test. Portal is an original palette, not a copy of
+any commercial interface.
+
+**Lesson:** [PWA push and themes](docs/learning/phase-20-pwa-push-theme.md).
+**ADR:** [0024 — Web push and a second theme](docs/adr/0024-pwa-push-themes.md).
+
+### Manual test checklist (owner, ~5 min)
+
+1. Generate VAPID keys (`npx web-push generate-vapid-keys`), put them in `.env`.
+2. Open `/tr/me/push`, allow notifications, press enable.
+3. Press “Test bildirimi gönder”; a browser notification appears.
+4. Click it; the notifications page opens/focuses.
+5. Open the theme switcher; choose “Portal (klasik)”.
+6. Reload; the theme persists. Switch to dark; contrast remains readable.
+7. Switch back to Modern; nothing else changes.
 
 ## Owner feedback
 

@@ -2,7 +2,7 @@ export const THEME_COOKIE = "nm_theme";
 export const MODE_COOKIE = "nm_mode";
 
 export type ModePreference = "system" | "light" | "dark";
-export type ThemeName = "modern";
+export type ThemeName = "modern" | "portal";
 
 export function setCookie(name: string, value: string, maxAgeSeconds = 60 * 60 * 24 * 365): void {
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax`;

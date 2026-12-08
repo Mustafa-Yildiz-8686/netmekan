@@ -56,7 +56,8 @@
     "modern": "Modern",
     "language": "Dil",
     "turkish": "Türkçe",
-    "english": "English"
+    "english": "English",
+    "portal": "Portal (klasik)"
   },
   "Home": {
     "eyebrow": "Faz 1 · İskelet, tasarım sistemi ve iki dil",
@@ -1092,5 +1093,16 @@
     "ask": "Sor",
     "remaining": "kaldı",
     "forumNote": "Not: forum/sohbet tetikleyicileri bir sonraki dilimde; şimdilik botu buradan test edebilirsin. Anahtar asla istemciye gönderilmez."
+  },
+  "Push": {
+    "title": "Bildirimler",
+    "description": "Tarayıcı bildirimlerine izin ver; etkinlik ve mesaj hatırlatmalarını kaçırma.",
+    "enable": "Bildirimleri aç",
+    "test": "Test bildirimi gönder",
+    "unsupported": "Bu tarayıcı push bildirimlerini desteklemiyor.",
+    "denied": "Bildirim izni verilmedi.",
+    "enabled": "Bu cihaz bildirimlere kaydedildi.",
+    "sent": "{count} cihaza gönderildi.",
+    "notConfigured": "Sunucuda VAPID anahtarları tanımlı değil; yönetici .env dosyasına eklemeli."
   }
 }
