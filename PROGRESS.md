@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 11: Sözlük, _next_
+**Current phase:** Phase 12: Polls & debate, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -21,7 +21,7 @@
 | 8     | Deploy → PUBLIC LAUNCH     | 🟡 local    | [Lesson 08](docs/learning/phase-08-operating.md)              | autonomous |
 | 9     | Chat                       | ✅ complete | [Lesson 09](docs/learning/phase-09-chat.md)                   | autonomous |
 | 10    | News & newsletter          | ✅ complete | [Lesson 10](docs/learning/phase-10-news.md)                   | autonomous |
-| 11    | Sözlük + knowledge         | ⏳          | —                                                             | —          |
+| 11    | Sözlük + knowledge         | ✅ complete | [Lesson 11](docs/learning/phase-11-sozluk.md)                 | autonomous |
 | 12    | Polls & debate             | ⏳          | —                                                             | —          |
 | 13    | Games (single) + points    | ⏳          | —                                                             | —          |
 | 14    | Multiplayer games          | ⏳          | —                                                             | —          |
@@ -956,6 +956,58 @@ sent locally. Images are loaded directly from publishers rather than proxied.
 6. Click the unsubscribe link in the welcome email; the page confirms.
 7. Confirm that `/tr/admin/newsletter/subscribers` no longer lists the address.
 8. Try `<script>` in a feed title via a test source; it is rendered as text.
+
+## Phase 11 tasks
+
+- [x] Topic/entry/favorite/follow/knowledge-cache schema
+- [x] Turkish-aware title normalisation + unit tests
+- [x] `(bkz:)` / `(ara:)` rendering through the shared sanitiser
+- [x] Public lists (gündem, bugün, debe, random), topic detail, autocomplete
+- [x] Create topic/entry, edit, soft delete, favourite, follow
+- [x] Novice queue visibility and TL3+/moderator approval
+- [x] Wikipedia summary panel with DB cache, timeout and licence attribution
+- [x] Urban Dictionary link-only (legal ⚖️ decision deferred)
+- [x] `/sozluk`, `/sozluk/b/[slug]`, nav enabled, seeded topics
+- [x] Integration test: Istanbul folding, duplicate, novice visibility, favourite
+- [ ] Title merge/redirect, entry revisions, full-text entry search
+- [ ] Author stats on profiles, “Tarihte bugün”, wiki hover cards
+
+## Phase 11 report
+
+**What is built.** A working collaborative dictionary: canonical topics with
+Turkish-aware titles, numbered entries, Markdown with `(bkz:)`/`(ara:)`
+cross-links, favourites, topic following, sorting and pagination, gündem/bugün/
+debe/random lists, autocomplete, a novice queue with moderator approval, and a
+cached Wikipedia knowledge panel on topic pages. Urban Dictionary is link-only
+for legal reasons.
+
+**Verified.** Markdown unit tests cover title folding (`İstanbul`, `istanbul`,
+`ISTANBUL` → `istanbul`; `ırmak` ≠ `irmak`), cross-links and script escaping.
+Integration test creates a topic, gets `409` for `ISTANBUL`, adds an entry,
+favourites it, checks that a TL0 author sees their own novice entry while
+anonymous visitors do not, and checks autocomplete. Live API test confirmed the
+create/duplicate/favourite flow.
+
+**Deviations.** Entry revision history and topic merge are deferred. Debe is
+computed on demand from a fixed Istanbul-day window instead of a nightly
+snapshot. The novice threshold is TL0 rather than the favourites-based promotion.
+The Urban Dictionary API is not called; the panel links out with a warning.
+
+**Lesson:** [Phase 11 — Sözlük and knowledge links](docs/learning/phase-11-sozluk.md).
+**ADR:** [0015 — Sözlük topics and knowledge lookups](docs/adr/0015-sozluk.md).
+
+### Manual test checklist (owner, ~8 min)
+
+1. Open `/tr/sozluk`; the seeded topics appear under Gündem.
+2. Type `ISTANBUL` in search; the existing `istanbul` topic is suggested.
+3. Open the topic; the Wikipedia panel is shown with a CC BY-SA link.
+4. Log in and write an entry containing `(bkz: kahve)`; the link opens that topic.
+5. Press ⭐ on an entry; the count increases and survives a reload.
+6. Follow the topic; it appears under Takip on `/tr/sozluk`.
+7. As a TL0 account, write an entry; only you see it (çaylak), log in as a
+   moderator/TL3+ to see and approve it.
+8. Stop the API’s outbound network temporarily; the topic page still renders
+   without the knowledge panel.
 
 ## Owner feedback
 

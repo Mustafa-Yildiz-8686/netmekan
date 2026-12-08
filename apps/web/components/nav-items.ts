@@ -42,7 +42,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "home", href: "/", icon: Home, ready: true },
   { key: "members", href: "/members", icon: Users, ready: true },
   { key: "forum", href: "/forum", icon: MessagesSquare, ready: true },
-  { key: "sozluk", href: "/sozluk", icon: BookOpen, ready: false },
+  { key: "sozluk", href: "/sozluk", icon: BookOpen, ready: true },
   { key: "chat", href: "/chat", icon: MessageCircle, ready: true },
   { key: "news", href: "/news", icon: Newspaper, ready: true },
   { key: "debate", href: "/debate", icon: Scale, ready: false },

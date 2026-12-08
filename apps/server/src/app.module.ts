@@ -18,6 +18,7 @@ import { NewsModule } from "./modules/news/news.module.js";
 import { NewsletterModule } from "./modules/news/newsletter.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
 import { ProfilesModule } from "./modules/profiles/profiles.module.js";
+import { SozlukModule } from "./modules/sozluk/sozluk.module.js";
 import { ReputationModule } from "./modules/reputation/reputation.module.js";
 
 @Module({
@@ -42,6 +43,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     ChatModule,
     NewsModule,
     NewsletterModule,
+    SozlukModule,
   ],
 })
 export class AppModule {}

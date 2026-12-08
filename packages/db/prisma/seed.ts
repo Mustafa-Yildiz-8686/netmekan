@@ -16,9 +16,9 @@ const prisma = createPrismaClient(process.env.DATABASE_URL ?? "");
 const flags = [
   { key: "core", enabled: true },
   { key: "forum", enabled: true },
-  { key: "chat", enabled: false },
-  { key: "news", enabled: false },
-  { key: "sozluk", enabled: false },
+  { key: "chat", enabled: true },
+  { key: "news", enabled: true },
+  { key: "sozluk", enabled: true },
   { key: "games", enabled: false },
 ] as const;
 
@@ -473,6 +473,56 @@ async function seedForum(): Promise<void> {
     await prisma.newsSource.create({
       data: { id: randomUUID(), ...source },
     });
+  }
+
+  const sozlukSeed = [
+    {
+      title: "netmekan",
+      entries: [
+        "Burası netmekan: forum, sözlük, sohbet ve daha fazlası bir arada. Hoş geldin.",
+        "Kurucu notu: burada amaç hızlı cevap değil, düşünerek yazmak.",
+      ],
+    },
+    {
+      title: "merhaba",
+      entries: ["Yeni gelenlerin ilk entry’sini yazdığı başlık. (bkz: netmekan)"],
+    },
+    {
+      title: "kahve",
+      entries: ["Sabahın tek gerçek çözümü. (ara: demleme)"],
+    },
+  ];
+  if (owner) {
+    for (const topic of sozlukSeed) {
+      const normalized = topic.title.normalize("NFC").toLowerCase();
+      const existing = await prisma.sozlukTopic.findUnique({
+        where: { titleNormalized: normalized },
+      });
+      if (existing) continue;
+      const topicId = randomUUID();
+      await prisma.sozlukTopic.create({
+        data: {
+          id: topicId,
+          publicId: randomUUID().replaceAll("-", "").slice(0, 12),
+          title: normalized,
+          titleNormalized: normalized,
+          createdById: owner.id,
+          entryCount: topic.entries.length,
+          lastEntryAt: new Date(),
+          entries: {
+            create: topic.entries.map((body, index) => ({
+              id: randomUUID(),
+              publicId: randomUUID().replaceAll("-", "").slice(0, 12),
+              authorId: owner.id,
+              entryNumber: index + 1,
+              bodyMd: body,
+              bodyHtml: `<p>${body}</p>`,
+              plainText: body,
+            })),
+          },
+        },
+      });
+    }
   }
 }
 

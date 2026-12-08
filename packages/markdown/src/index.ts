@@ -168,3 +168,5 @@ export function extractMentions(source: string): string[] {
   const matches = source.matchAll(/(^|[^\w.@])@([a-zA-Z0-9_.çğıöşüÇĞİÖŞÜ]{3,24})/gu);
   return [...new Set([...matches].map((match) => match[2]!))];
 }
+
+export * from "./sozluk";

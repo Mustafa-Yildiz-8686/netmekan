@@ -1431,6 +1431,130 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect(blocked.statusCode).toBe(403);
   });
 
+  it("creates sözlük topics with Turkish-aware titles, writes and favourites entries", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "sozluk pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "sozluk pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const yazar = await createUser("sozluk-yazar@example.com", "sozlukyazar");
+    const okur = await createUser("sozluk-okur@example.com", "sozlukokur");
+    await app.get(PrismaService).user.update({ where: { id: yazar.id }, data: { trustLevel: 1 } });
+
+    const create = await app.inject({
+      method: "POST",
+      url: "/api/v1/sozluk/topics",
+      headers: yazar.headers,
+      payload: {
+        title: "İstanbul",
+        firstEntry: "Boğaz’ın iki yakasında kurulmuş şehir. (bkz: Türkiye)",
+      },
+    });
+    expect(create.statusCode).toBe(200);
+    const created = create.json() as {
+      topic: { id: string; slug: string };
+      entries: Array<{ id: string; bodyHtml: string }>;
+    };
+    expect(created.topic.slug).toBe("istanbul");
+    expect(created.entries[0]?.bodyHtml).toContain('href="/sozluk/b/t%C3%BCrkiye"');
+
+    const duplicate = await app.inject({
+      method: "POST",
+      url: "/api/v1/sozluk/topics",
+      headers: yazar.headers,
+      payload: { title: "ISTANBUL", firstEntry: "aynı başlık tekrar açılamaz" },
+    });
+    expect(duplicate.statusCode).toBe(409);
+
+    const other = await app.inject({
+      method: "POST",
+      url: `/api/v1/sozluk/topics/${created.topic.slug}/entries`,
+      headers: okur.headers,
+      payload: { bodyMd: "Ikinci entry buraya geliyor." },
+    });
+    expect(other.statusCode).toBe(200);
+
+    const favorite = await app.inject({
+      method: "POST",
+      url: `/api/v1/sozluk/entries/${created.entries[0]?.id}/favorite`,
+      headers: okur.headers,
+      payload: {},
+    });
+    expect(favorite.statusCode).toBe(200);
+    expect(favorite.json()).toMatchObject({ favorited: true, count: 1 });
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `/api/v1/sozluk/topics/${created.topic.slug}`,
+    });
+    const body = detail.json() as {
+      entries: Array<{ entryNumber: number; bodyHtml: string }>;
+    };
+    // The second author is TL0: their first entry waits in the çaylak queue.
+    expect(body.entries).toHaveLength(1);
+    expect(body.entries[0]?.bodyHtml).toContain("Boğaz");
+
+    const ownView = await app.inject({
+      method: "GET",
+      url: `/api/v1/sozluk/topics/${created.topic.slug}`,
+      headers: { cookie: okur.headers.cookie },
+    });
+    expect((ownView.json() as { entries: unknown[] }).entries).toHaveLength(2);
+
+    const autocomplete = await app.inject({
+      method: "GET",
+      url: "/api/v1/sozluk/autocomplete?q=ISTANBUL",
+    });
+    expect(autocomplete.json()).toMatchObject({
+      items: [{ slug: "istanbul", title: "istanbul" }],
+    });
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

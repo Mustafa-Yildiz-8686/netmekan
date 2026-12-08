@@ -276,6 +276,9 @@ model User {
   conversations     ConversationMember[]
   messages          Message[]
   ownedConversations Conversation[] @relation("ConversationOwner")
+  sozlukEntries     SozlukEntry[]
+  sozlukFavorites   SozlukFavorite[]
+  sozlukFollows     SozlukTopicFollow[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -921,6 +924,82 @@ model Message {
   @@unique([authorId, clientMsgId])
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+model SozlukTopic {
+  id              String             @id
+  publicId        String             @unique @map("public_id")
+  title           String
+  titleNormalized String             @unique @map("title_normalized")
+  createdById     String?            @map("created_by_id")
+  entryCount      Int                @default(0) @map("entry_count")
+  favoriteCount   Int                @default(0) @map("favorite_count")
+  lastEntryAt     DateTime?          @map("last_entry_at") @db.Timestamptz(6)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  entries         SozlukEntry[]
+  follows         SozlukTopicFollow[]
+
+  @@index([lastEntryAt])
+  @@map("sozluk_topics")
+}
+
+model SozlukEntry {
+  id            String      @id
+  publicId      String      @unique @map("public_id")
+  topicId       String      @map("topic_id")
+  topic         SozlukTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  authorId      String      @map("author_id")
+  author        User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  entryNumber   Int         @map("entry_number")
+  bodyMd        String      @map("body_md") @db.Text
+  bodyHtml      String      @map("body_html") @db.Text
+  plainText     String      @map("plain_text") @db.Text
+  isNovice      Boolean     @default(false) @map("is_novice")
+  favoriteCount Int         @default(0) @map("favorite_count")
+  editedAt      DateTime?   @map("edited_at") @db.Timestamptz(6)
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  favorites     SozlukFavorite[]
+
+  @@unique([topicId, entryNumber])
+  @@index([topicId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([createdAt, favoriteCount])
+  @@map("sozluk_entries")
+}
+
+model SozlukFavorite {
+  entryId   String      @map("entry_id")
+  entry     SozlukEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId    String      @map("user_id")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([entryId, userId])
+  @@index([userId])
+  @@map("sozluk_favorites")
+}
+
+model SozlukTopicFollow {
+  topicId   String      @map("topic_id")
+  topic     SozlukTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  userId    String      @map("user_id")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([topicId, userId])
+  @@index([userId])
+  @@map("sozluk_topic_follows")
+}
+
+model KnowledgeCache {
+  key       String   @id
+  payload   Json
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("knowledge_cache")
 }
 
 model Notification {
