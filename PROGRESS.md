@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 8: Deploy and operate → PUBLIC LAUNCH, _blocked on owner infrastructure_
+**Current phase:** Phase 9: Chat, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -18,7 +18,7 @@
 | 5     | Realtime + notifications   | ✅ complete | [Lesson 05](docs/learning/phase-05-realtime-notifications.md) | autonomous |
 | 6     | Moderation + admin         | ✅ complete | [Lesson 06](docs/learning/phase-06-moderation-admin.md)       | autonomous |
 | 7     | Hardening, SEO, analytics  | ✅ complete | [Lesson 07](docs/learning/phase-07-production-readiness.md)   | autonomous |
-| 8     | Deploy → PUBLIC LAUNCH     | ⏳          | —                                                             | —          |
+| 8     | Deploy → PUBLIC LAUNCH     | 🟡 local    | [Lesson 08](docs/learning/phase-08-operating.md)              | autonomous |
 | 9     | Chat                       | ⏳          | —                                                             | —          |
 | 10    | News & newsletter          | ⏳          | —                                                             | —          |
 | 11    | Sözlük + knowledge         | ⏳          | —                                                             | —          |
@@ -805,6 +805,61 @@ intentionally disallows indexing outside production. ZAP baseline: 0 failures,
     `pnpm test:e2e`; run Lighthouse on `/tr`, a thread and a profile.
 
 _(Owner notes from manual testing; addressed first in the next session.)_
+
+## Phase 8 tasks
+
+- [x] Production-shaped Dockerfiles (server api/realtime/worker + standalone web)
+- [x] `compose.prod.yml` with own Postgres/Valkey/Mailpit/SeaweedFS
+- [x] One-shot migrate + idempotent seed services before the API
+- [x] Caddy reverse proxy (`/api`, `/ws`, web) on http://localhost:8080
+- [x] Healthchecks, restart policies, named volumes, separate host ports
+- [x] `.env.prod.example` and generated local `.env.prod` (git-ignored)
+- [x] Portainer visibility on port 9000; local Docker runbook
+- [x] Verified login, cookies, forum, admin and realtime through Caddy
+- [ ] Public domain/VPS/TLS/DNS (owner infrastructure) ⚖️
+- [ ] GHCR image publishing + SSH deploy/rollback workflow
+- [ ] Off-site backups and external monitoring (Phase 22/owner)
+
+## Phase 8 report — local deployment
+
+**What is built.** A local production-like stack at http://localhost:8080:
+Caddy routes one origin to web, API and realtime; Postgres 18, Valkey 8,
+Mailpit and SeaweedFS run in their own containers with separate volumes and host
+ports; migrations and seed run automatically before the API; healthchecks gate
+startup; Portainer on 9000 sees every container. Server images use
+`pnpm deploy --prod`; web uses Next standalone. The seeded owner password is
+stored in the git-ignored `.env.prod`.
+
+**Verified.** `GET /tr`, `/api/healthz`, `/api/readyz`, forum categories, owner
+login through Caddy, Secure/HttpOnly cookies on localhost, admin panel after the
+forced password change, and an authenticated Socket.IO connection (`/ws`) with a
+thread room error for a missing thread.
+
+**Deviations.** No TLS/domain/VPS/email provider yet (owner-blocked). The web
+image bakes `NEXT_PUBLIC_REALTIME_URL=http://localhost:8080`; a domain change
+requires rebuilding the web image. The Compose stack is started via CLI, not
+Portainer stacks; Portainer is used for inspection.
+
+**Known issues.** The migrate/seed image is large because it carries the
+workspace and Prisma CLI. Local HTTP uses Secure cookies, which browsers accept
+on localhost; production must use HTTPS. CI/CD image publishing and off-site
+backups remain.
+
+**Lesson:** [Phase 8 — Packaging and operating the site](docs/learning/phase-08-operating.md).
+**ADR:** [0012 — Local production-like deployment](docs/adr/0012-local-docker-deployment.md).
+
+### Manual test checklist (owner, ~10 min)
+
+1. Open http://localhost:8080/tr; the site is served by Caddy, not the dev server.
+2. Open http://localhost:9000; confirm `netmekan-prod-*` containers are healthy.
+3. Log in with the owner account from `.env.prod`; change the password when asked.
+4. Open a forum thread, reply, and watch the notification bell.
+5. Open http://localhost:8026 and confirm the email from the login/security flow.
+6. Run `docker compose -f infra/compose/compose.prod.yml ps`; all core services
+   are healthy.
+7. `./infra/scripts/prod-down.sh` then `./infra/scripts/prod-up.sh`; data
+   survives because volumes are kept.
+8. `docker exec netmekan-prod-postgres psql -U netmekan -d netmekan -c "\dt"`.
 
 ## Owner feedback
 

@@ -15,9 +15,12 @@ function buildCsp(nonce: string, isDevelopment: boolean): string {
     .filter(Boolean)
     .join(" ");
 
+  const realtime = process.env.NEXT_PUBLIC_REALTIME_URL;
   const connectSrc = [
     "'self'",
     "https://challenges.cloudflare.com",
+    realtime ?? "",
+    realtime ? realtime.replace(/^http/i, "ws") : "",
     devLike ? "ws: http://localhost:* http://localhost:*" : "",
   ]
     .filter(Boolean)

@@ -109,6 +109,27 @@ order:
 | 8     | [docs/security/asvs-l2-checklist.md](docs/security/asvs-l2-checklist.md)                                     | Security status and launch gaps                                                            |
 | 9     | [docs/runbooks/backup-restore.md](docs/runbooks/backup-restore.md)                                           | How backups and restore drills work                                                        |
 
+## Local production-like stack (Docker + Caddy + Portainer)
+
+The development loop is `pnpm dev`. To run the packaged stack:
+
+```bash
+cp .env.prod.example .env.prod   # fill secrets once
+./infra/scripts/prod-up.sh       # builds images, migrates, seeds, starts
+```
+
+| URL                   | What                                           |
+| --------------------- | ---------------------------------------------- |
+| http://localhost:8080 | Site through Caddy (one origin for web/api/ws) |
+| http://localhost:9000 | Portainer                                      |
+| http://localhost:8026 | Mailpit                                        |
+| http://localhost:8890 | SeaweedFS filer                                |
+
+Data services use separate host ports (Postgres 5434, Valkey 6380) so they do not
+conflict with `pnpm dev`. See
+[docs/runbooks/local-docker.md](docs/runbooks/local-docker.md) for start/stop,
+logs, migrations, reset and troubleshooting.
+
 ## How to read the plan
 
 | Order | File                                                                       | What it answers                                                        |

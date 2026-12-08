@@ -1,0 +1,31 @@
+{
+  auto_https off
+}
+
+:80 {
+  encode zstd gzip
+
+  handle /api/healthz {
+    rewrite * /healthz
+    reverse_proxy api:4000
+  }
+
+  handle /api/readyz {
+    rewrite * /readyz
+    reverse_proxy api:4000
+  }
+
+  @api path /api/*
+  handle @api {
+    reverse_proxy api:4000
+  }
+
+  @ws path /ws*
+  handle @ws {
+    reverse_proxy realtime:4001
+  }
+
+  handle {
+    reverse_proxy web:3000
+  }
+}

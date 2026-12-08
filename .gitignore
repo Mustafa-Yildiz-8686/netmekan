@@ -47,3 +47,5 @@ infra/compose/data/
 
 # Local database backups
 /backups/
+
+!.env.prod.example
