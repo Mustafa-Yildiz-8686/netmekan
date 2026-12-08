@@ -20,6 +20,7 @@ export * from "./games";
 export * from "./matches";
 export * from "./learn";
 export * from "./events";
+export * from "./market";
 
 export const ServiceNameSchema = z.enum(["api", "realtime", "worker"]);
 export type ServiceName = z.infer<typeof ServiceNameSchema>;

@@ -525,6 +525,26 @@ async function seedForum(): Promise<void> {
     }
   }
 
+  const marketCategories = [
+    ["elektronik", "Elektronik", "Electronics", false],
+    ["kitap-ders", "Kitap & Ders Notu", "Books & Notes", false],
+    ["ev-yasam", "Ev & Yaşam", "Home & Living", false],
+    ["giyim", "Giyim", "Clothing", false],
+    ["hobi-koleksiyon", "Hobi & Koleksiyon", "Hobby & Collectibles", false],
+    ["spor", "Spor", "Sports", false],
+    ["muzik-aletleri", "Müzik Aletleri", "Instruments", false],
+    ["ogrenci", "Öğrenci", "Student", false],
+    ["hizmetler", "Hizmetler", "Services", true],
+    ["diger", "Diğer", "Other", false],
+  ] as const;
+  for (const [slug, nameTr, nameEn, restricted] of marketCategories) {
+    await prisma.marketCategory.upsert({
+      where: { slug },
+      create: { id: randomUUID(), slug, nameTr, nameEn, restricted },
+      update: { nameTr, nameEn, restricted },
+    });
+  }
+
   const universities = [
     ["Boğaziçi Üniversitesi", "İstanbul", "bogazici"],
     ["Orta Doğu Teknik Üniversitesi", "Ankara", "odtu"],
@@ -696,6 +716,13 @@ async function seedBadges(): Promise<void> {
       nameEn: "Autobiographer",
       description: "Completed the profile bio",
       tier: "bronze" as const,
+    },
+    {
+      key: "supporter",
+      nameTr: "Destekçi",
+      nameEn: "Supporter",
+      description: "Supported netmekan in sandbox checkout",
+      tier: "gold" as const,
     },
     {
       key: "game-first",

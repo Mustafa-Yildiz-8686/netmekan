@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 17: Marketplace & payments, _next_
+**Current phase:** Phase 15: Cinema & watch parties, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -27,9 +27,9 @@
 | 14    | Multiplayer games          | ✅ slice    | [Lesson 14](docs/learning/phase-14-multiplayer.md)            | autonomous |
 | 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
 | 16    | AI bots                    | ⏳          | —                                                             | —          |
-| 17    | Marketplace & payments     | ⏳          | —                                                             | —          |
-| 18    | Learning & student hub     | ⏳          | —                                                             | —          |
-| 19    | Events & groups            | ⏳          | —                                                             | —          |
+| 17    | Marketplace & payments     | ✅ complete | [Lesson 17](docs/learning/phase-17-marketplace.md)            | autonomous |
+| 18    | Learning & student hub     | ✅ slice    | [Lesson 15](docs/learning/phase-15-learning.md)               | autonomous |
+| 19    | Events & groups            | ✅ slice    | [Lesson 16](docs/learning/phase-16-events-groups.md)          | autonomous |
 | 20    | PWA push + Portal theme    | ⏳          | —                                                             | —          |
 | 21    | Dating (legal gate)        | ⏳          | —                                                             | —          |
 | 22    | Scale & advanced ops       | ⏳          | —                                                             | —          |
@@ -1250,6 +1250,54 @@ UI, event covers, post-event feedback or JSON-LD. ICS uses UTC rather than
 6. Open `/tr/groups`; create a public group and join it from another account.
 7. Create a secret group; open its URL logged out — it is a 404, not a 403.
 8. Request to join a private group; check the pending request in the DB/API.
+
+## Phase 17 tasks
+
+- [x] Market categories/listings/favorites/saved searches/inventory/orders
+- [x] Restricted and first-three listings held for approval
+- [x] Phone masking for logged-out listing views
+- [x] Contact seller opens a DM
+- [x] Wallet spend/award with double-entry ledger + cache reconciliation
+- [x] Shop buy/equip with idempotency keys
+- [x] FakePay checkout + HMAC webhook + event dedupe
+- [x] `/market`, `/market/[id]`, `/wallet`
+- [x] Integration test: hidden listing, webhook ×5, duplicate buy, reconcile
+- [ ] Saved-search alerts, deal ratings, photo upload, admin queue UI
+- [ ] Refunds, Stripe/iyzico adapters, tips, inventory visuals
+
+## Phase 17 report
+
+**What is built.** A classifieds marketplace with categories, restricted/first-
+listing moderation, phone masking, favorites and DM contact; a points wallet
+with double-entry spend/award and a reconciliation cache; a cosmetic shop; and
+a FakePay sandbox checkout with signed, deduplicated webhooks and order history.
+
+**Verified.** Integration test creates a restricted listing and proves it is
+absent from the public list; checks out an NP pack, sends the same webhook five
+times and finds exactly one +100 ledger grant and one paid order; buys the same
+shop item twice with one idempotency key and is charged once; corrupts the
+wallet cache and confirms reconciliation reports and repairs it. 22 integration
+tests pass.
+
+**Deviations.** No real payment provider (owner decision), no refunds, no
+saved-search notifications, deal ratings/photo upload/admin queue UI. Wallet
+reconciliation covers cached rows only. Marketplace is explicitly a venue, not
+a seller; legal review of intermediary rules remains owner-blocked ⚖️.
+
+**Lesson:** [Phase 17 — Marketplace, wallet and sandbox payments](docs/learning/phase-17-marketplace.md).
+**ADR:** [0021 — Classifieds, points shop and FakePay](docs/adr/0021-marketplace-payments.md).
+
+### Manual test checklist (owner, ~8 min)
+
+1. Open `/tr/market`; create a listing in “Hizmetler”.
+2. Log out; the listing is not in the public list (pending approval).
+3. Approve it directly in the DB or as an admin; it appears.
+4. Open the listing logged out; phone-like text in the description is masked.
+5. Log in as another user; “Satıcıya mesaj gönder” opens a DM.
+6. Open `/tr/wallet`; buy a 100 NP pack with FakePay test mode.
+7. The balance increases by 100; the order is `paid`.
+8. Send the same webhook five times (or use the test) and confirm one grant.
+9. Buy a frame twice with the same idempotency key; the balance drops once.
 
 ## Owner feedback
 

@@ -11,6 +11,8 @@ import { MailService } from "../../src/core/mail/mail.service.js";
 import { ValkeyService } from "../../src/core/valkey/valkey.service.js";
 import { PrismaService } from "../../src/core/database/prisma.service.js";
 import { MergeGame } from "@netmekan/games";
+import { createHmac } from "node:crypto";
+import { WalletService } from "../../src/modules/market/points.service.js";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -2309,6 +2311,128 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect(ics.body).toContain("BEGIN:VCALENDAR");
     // 20:00 Europe/Istanbul is 17:00 UTC; ICS uses UTC instants.
     expect(ics.body).toContain("DTSTART");
+  });
+
+  it("dedupes payment webhooks, charges idempotent shop buys and reconciles the wallet", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "market-user@example.com",
+        username: "marketuser",
+        password: "market pass 12345",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token },
+    });
+    await app.get(PrismaService).user.update({
+      where: { username: "marketuser" },
+      data: { trustLevel: 2 },
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "marketuser", password: "market pass 12345", rememberMe: false },
+    });
+    const body = login.json() as { user: { id: string }; csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const headers = {
+      cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+      origin: ORIGIN,
+      "x-csrf-token": body.csrfToken,
+      "content-type": "application/json",
+    };
+
+    const restricted = await app.inject({
+      method: "POST",
+      url: "/api/v1/market/listings",
+      headers,
+      payload: {
+        title: "Özel ders ilanı",
+        description: "Matematik için özel ders veriyorum, ayrıntı için yazın.",
+        categorySlug: "hizmetler",
+        kind: "service",
+        condition: "good",
+      },
+    });
+    expect(restricted.statusCode).toBe(200);
+    expect((restricted.json() as { status: string }).status).toBe("pending");
+    const publicList = await app.inject({ method: "GET", url: "/api/v1/market/listings" });
+    expect(publicList.body).not.toContain("Özel ders ilanı");
+
+    const checkout = await app.inject({
+      method: "POST",
+      url: "/api/v1/payments/checkout",
+      headers,
+      payload: { productKey: "np_100", idempotencyKey: "order-test-1" },
+    });
+    expect(checkout.statusCode).toBe(200);
+    const order = checkout.json() as { publicId: string };
+    const payload = { eventId: "evt-test-1", orderPublicId: order.publicId, status: "paid" };
+    const signature = createHmac("sha256", "dev-fakepay-webhook-secret")
+      .update(JSON.stringify(payload))
+      .digest("hex");
+    for (let index = 0; index < 5; index += 1) {
+      const hook = await app.inject({
+        method: "POST",
+        url: "/api/v1/payments/webhooks/fakepay",
+        headers: { "content-type": "application/json", "x-fakepay-signature": signature },
+        payload,
+      });
+      expect(hook.statusCode).toBe(200);
+    }
+    const paid = await app
+      .get(PrismaService)
+      .order.findUniqueOrThrow({ where: { publicId: order.publicId } });
+    expect(paid.status).toBe("paid");
+    const grants = await app.get(PrismaService).pointsLedgerEntry.findMany({
+      where: { sourceType: "order", sourceId: paid.id, accountType: "user" },
+    });
+    expect(grants).toHaveLength(1);
+    expect(grants[0]?.delta).toBe(100);
+
+    const buy = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/v1/shop/items/frame-gold/buy",
+        headers,
+        payload: { idempotencyKey: "buy-frame-1" },
+      });
+    expect((await buy()).statusCode).toBe(200);
+    expect((await buy()).statusCode).toBe(200);
+    const wallet = await app.get(WalletService).balance(body.user.id);
+    expect(wallet).toBe(50);
+    const inventory = await app
+      .get(PrismaService)
+      .inventoryItem.count({ where: { userId: body.user.id, itemKey: "frame-gold" } });
+    expect(inventory).toBe(1);
+
+    await app.get(PrismaService).walletBalance.update({
+      where: { userId: body.user.id },
+      data: { balance: 999 },
+    });
+    const mismatches = await app.get(WalletService).reconcile();
+    expect(mismatches).toEqual([{ userId: body.user.id, cached: 999, actual: 50 }]);
   });
 
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {

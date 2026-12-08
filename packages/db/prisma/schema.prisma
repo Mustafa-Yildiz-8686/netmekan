@@ -302,6 +302,12 @@ model User {
   groupsOwned       Group[]             @relation("GroupOwner")
   groupMembers      GroupMember[]
   groupRequests     GroupJoinRequest[]
+  listings          Listing[]
+  listingFavorites  ListingFavorite[]
+  savedSearches     SavedSearch[]
+  inventory         InventoryItem[]
+  orders            Order[]
+  walletBalance     WalletBalance?
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1533,6 +1539,166 @@ model GroupJoinRequest {
   @@unique([groupId, userId, status])
   @@index([groupId, status])
   @@map("group_join_requests")
+}
+
+enum ListingKind {
+  sell
+  wanted
+  trade
+  free
+  service
+}
+
+enum ListingCondition {
+  new
+  like_new
+  good
+  fair
+  parts
+}
+
+enum ListingStatus {
+  pending
+  active
+  reserved
+  sold
+  rejected
+  expired
+}
+
+model MarketCategory {
+  id        String    @id
+  slug      String    @unique
+  nameTr    String    @map("name_tr")
+  nameEn    String    @map("name_en")
+  restricted Boolean  @default(false)
+  listings  Listing[]
+
+  @@map("market_categories")
+}
+
+model Listing {
+  id          String            @id
+  publicId    String            @unique @map("public_id")
+  sellerId    String            @map("seller_id")
+  seller      User              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId  String            @map("category_id")
+  category    MarketCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  kind        ListingKind       @default(sell)
+  title       String            @db.VarChar(120)
+  description String            @db.Text
+  descriptionHtml String        @map("description_html") @db.Text
+  priceMinor  Int?              @map("price_minor")
+  condition   ListingCondition  @default(good)
+  city        String?
+  images      Json?
+  status      ListingStatus     @default(pending)
+  isRestricted Boolean          @default(false) @map("is_restricted")
+  approvedAt  DateTime?         @map("approved_at") @db.Timestamptz(6)
+  expiresAt   DateTime          @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  favorites   ListingFavorite[]
+  savedBy     SavedSearchListing[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, status, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("listings")
+}
+
+model ListingFavorite {
+  listingId String   @map("listing_id")
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([listingId, userId])
+  @@map("listing_favorites")
+}
+
+model SavedSearch {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query     String
+  category  String?
+  city      String?
+  maxPriceMinor Int? @map("max_price_minor")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  listings  SavedSearchListing[]
+
+  @@index([userId])
+  @@map("saved_searches")
+}
+
+model SavedSearchListing {
+  savedSearchId String       @map("saved_search_id")
+  savedSearch   SavedSearch  @relation(fields: [savedSearchId], references: [id], onDelete: Cascade)
+  listingId     String       @map("listing_id")
+  listing       Listing      @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  notifiedAt    DateTime?    @map("notified_at") @db.Timestamptz(6)
+
+  @@id([savedSearchId, listingId])
+  @@map("saved_search_listings")
+}
+
+model InventoryItem {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemKey   String   @map("item_key")
+  equipped  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(6)
+
+  @@index([userId, itemKey])
+  @@map("inventory_items")
+}
+
+model WalletBalance {
+  userId    String   @id @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("wallet_balances")
+}
+
+enum OrderStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+model Order {
+  id             String      @id
+  publicId       String      @unique @map("public_id")
+  userId         String      @map("user_id")
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productKey     String      @map("product_key")
+  provider       String      @default("fakepay")
+  amountMinor    Int         @map("amount_minor")
+  currency       String      @default("TRY")
+  status         OrderStatus @default(pending)
+  idempotencyKey String      @unique @map("idempotency_key")
+  providerRef    String?     @map("provider_ref")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  paidAt         DateTime?   @map("paid_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model PaymentEvent {
+  id        String   @id
+  provider  String
+  eventId   String   @unique @map("event_id")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("payment_events")
 }
 
 model PointsLedgerEntry {

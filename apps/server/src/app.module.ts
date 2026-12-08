@@ -15,6 +15,7 @@ import { ChatModule } from "./modules/chat/chat.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
 import { LearnModule } from "./modules/learn/learn.module.js";
+import { MarketModule } from "./modules/market/market.module.js";
 import { MatchesModule } from "./modules/matches/matches.module.js";
 import { MediaModule } from "./modules/media/media.module.js";
 import { ModerationModule } from "./modules/moderation/moderation.module.js";
@@ -54,6 +55,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     MatchesModule,
     LearnModule,
     EventsModule,
+    MarketModule,
   ],
 })
 export class AppModule {}

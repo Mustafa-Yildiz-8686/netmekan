@@ -63,6 +63,8 @@ export const envSchema = z.object({
   TURNSTILE_SITE_KEY: z.string().default("1x00000000000000000000AA"),
   TURNSTILE_SECRET: z.string().default("1x0000000000000000000000000000000AA"),
 
+  PAYMENT_WEBHOOK_SECRET: z.string().min(16).default("dev-fakepay-webhook-secret"),
+
   SMTP_HOST: z.string().default("localhost"),
   SMTP_PORT: portNumber.default(1025),
   SMTP_SECURE: booleanString,
