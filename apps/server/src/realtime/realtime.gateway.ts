@@ -17,6 +17,7 @@ import { AppConfigService } from "../core/config/app-config.service.js";
 import { PrismaService } from "../core/database/prisma.service.js";
 import { ValkeyService } from "../core/valkey/valkey.service.js";
 import { SessionService } from "../modules/auth/session.service.js";
+import { CinemaService } from "../modules/cinema/cinema.service.js";
 import { MatchesService } from "../modules/matches/matches.service.js";
 import type { RequestAuth } from "../modules/auth/auth.types.js";
 
@@ -27,6 +28,13 @@ const MATCH_JOIN = z.object({ publicId: z.string().min(1).max(64) });
 const MATCH_MOVE = z.object({
   publicId: z.string().min(1).max(64),
   cell: z.number().int().min(0).max(41),
+});
+const PARTY_JOIN = z.object({ publicId: z.string().min(1).max(64) });
+const PARTY_CONTROL = z.object({
+  publicId: z.string().min(1).max(64),
+  action: z.enum(["play", "pause", "seek", "rate", "end"]),
+  position: z.number().min(0).max(86_400).optional(),
+  rate: z.number().min(0.5).max(2).optional(),
 });
 const PRESENCE_WINDOW_MS = 120_000;
 
@@ -55,6 +63,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     private readonly prisma: PrismaService,
     private readonly valkey: ValkeyService,
     private readonly matches: MatchesService,
+    private readonly cinema: CinemaService,
   ) {}
 
   afterInit(server: Server): void {
@@ -300,5 +309,46 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
           : "match.error";
       return { event: "error", data: { code } };
     }
+  }
+
+  @SubscribeMessage("party:join")
+  async handlePartyJoin(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<{ event: string; data: unknown }> {
+    const parsed = PARTY_JOIN.safeParse(body);
+    if (!parsed.success) return { event: "error", data: { code: "invalid_payload" } };
+    const data = client.data as SocketData;
+    if (!data.auth) return { event: "error", data: { code: "unauthenticated" } };
+    try {
+      const party = await this.cinema.join(data.auth, parsed.data.publicId);
+      await client.join(`party:${party.id}`);
+      return { event: "party:sync", data: party };
+    } catch {
+      return { event: "error", data: { code: "party_join_failed" } };
+    }
+  }
+
+  @SubscribeMessage("party:control")
+  async handlePartyControl(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<{ event: string; data: unknown }> {
+    const parsed = PARTY_CONTROL.safeParse(body);
+    if (!parsed.success) return { event: "error", data: { code: "invalid_payload" } };
+    const data = client.data as SocketData;
+    if (!data.auth) return { event: "error", data: { code: "unauthenticated" } };
+    try {
+      const party = await this.cinema.control(data.auth, parsed.data.publicId, parsed.data);
+      this.server.to(`party:${party.id}`).emit("party:sync", party);
+      return { event: "party:sync", data: party };
+    } catch {
+      return { event: "error", data: { code: "not_host" } };
+    }
+  }
+
+  @SubscribeMessage("party:ping")
+  handlePartyPing(): { event: string; data: unknown } {
+    return { event: "party:pong", data: { serverTime: new Date().toISOString() } };
   }
 }

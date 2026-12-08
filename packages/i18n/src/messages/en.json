@@ -1051,5 +1051,24 @@
     "orders": "Orders",
     "noOrders": "No orders yet.",
     "testPaid": "Test payment completed."
+  },
+  "Cinema": {
+    "title": "Cinema",
+    "description": "Public-domain classics, trailers and watch-together parties.",
+    "empty": "No films yet.",
+    "sources": "sources",
+    "attribution": "Film data and trailers belong to their providers. Public-domain films stream via Internet Archive.",
+    "login": "You need to sign in.",
+    "loading": "Loading…",
+    "startParty": "Start watch party",
+    "parties": "Open parties",
+    "party": "Watch party",
+    "host": "Host",
+    "participants": "participants",
+    "play": "Play",
+    "pause": "Pause",
+    "end": "End",
+    "onlyHost": "Only the host controls playback.",
+    "syncNote": "The server keeps the timeline; player sync will expand with YouTube/HLS adapters."
   }
 }

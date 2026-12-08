@@ -525,6 +525,33 @@ async function seedForum(): Promise<void> {
     }
   }
 
+  const cinemaTitle = await prisma.cinemaTitle.findUnique({ where: { slug: "nosferatu-1922" } });
+  if (!cinemaTitle) {
+    await prisma.cinemaTitle.create({
+      data: {
+        id: randomUUID(),
+        publicId: randomUUID().replaceAll("-", "").slice(0, 12),
+        slug: "nosferatu-1922",
+        title: "Nosferatu",
+        originalTitle: "Nosferatu, eine Symphonie des Grauens",
+        year: 1922,
+        overview:
+          "F. W. Murnau'nun sessiz dönem başyapıtı; kamu malı bir Alman dışavurumcu korku filmi.",
+        genres: ["Korku", "Sessiz Film"],
+        language: "de",
+        sources: {
+          create: {
+            id: randomUUID(),
+            provider: "archive_org",
+            kind: "full",
+            externalId: "nosferatu",
+            licence: "Public domain",
+          },
+        },
+      },
+    });
+  }
+
   const marketCategories = [
     ["elektronik", "Elektronik", "Electronics", false],
     ["kitap-ders", "Kitap & Ders Notu", "Books & Notes", false],

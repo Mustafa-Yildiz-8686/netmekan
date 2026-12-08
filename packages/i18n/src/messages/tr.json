@@ -1051,5 +1051,24 @@
     "orders": "Siparişler",
     "noOrders": "Henüz sipariş yok.",
     "testPaid": "Test ödemesi tamamlandı."
+  },
+  "Cinema": {
+    "title": "Sinema",
+    "description": "Kamu malı klasikler, fragmanlar ve birlikte izleme partileri.",
+    "empty": "Henüz film yok.",
+    "sources": "kaynak",
+    "attribution": "Film verileri ve fragmanlar ilgili sağlayıcılara aittir. Kamu malı filmler Internet Archive üzerinden oynatılır.",
+    "login": "Giriş yapmalısın.",
+    "loading": "Yükleniyor…",
+    "startParty": "İzleme partisi başlat",
+    "parties": "Açık partiler",
+    "party": "İzleme partisi",
+    "host": "Sunucu",
+    "participants": "katılımcı",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "end": "Bitir",
+    "onlyHost": "Kontroller yalnızca sunucuda.",
+    "syncNote": "Sunucu zaman çizelgesini tutar; oynatıcı senkronizasyonu YouTube/HLS adaptörleriyle genişletilecek."
   }
 }

@@ -308,6 +308,8 @@ model User {
   inventory         InventoryItem[]
   orders            Order[]
   walletBalance     WalletBalance?
+  cinemaPartiesHosted WatchParty[]
+  cinemaPartyMembers WatchPartyMember[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1699,6 +1701,84 @@ model PaymentEvent {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("payment_events")
+}
+
+enum VideoKind {
+  trailer
+  full
+  clip
+}
+
+model CinemaTitle {
+  id          String        @id
+  publicId    String        @unique @map("public_id")
+  slug        String        @unique
+  title       String
+  originalTitle String      @map("original_title")
+  year        Int?
+  overview    String        @db.Text
+  posterUrl   String?       @map("poster_url")
+  backdropUrl String?       @map("backdrop_url")
+  genres      String[]      @default([])
+  language    String        @default("en")
+  tmdbId      Int?          @map("tmdb_id")
+  cachedAt    DateTime      @default(now()) @map("cached_at") @db.Timestamptz(6)
+  sources     VideoSource[]
+  parties     WatchParty[]
+
+  @@index([year])
+  @@map("cinema_titles")
+}
+
+model VideoSource {
+  id         String      @id
+  titleId    String      @map("title_id")
+  title      CinemaTitle @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  provider   String
+  kind       VideoKind   @default(trailer)
+  externalId String      @map("external_id")
+  licence    String?
+  isEnabled  Boolean     @default(true) @map("is_enabled")
+  parties    WatchParty[]
+
+  @@index([titleId, kind])
+  @@map("video_sources")
+}
+
+enum PartyStatus {
+  scheduled
+  live
+  ended
+}
+
+model WatchParty {
+  id         String      @id
+  publicId   String      @unique @map("public_id")
+  titleId    String      @map("title_id")
+  title      CinemaTitle @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  sourceId   String      @map("source_id")
+  source     VideoSource @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  hostId     String      @map("host_id")
+  host       User        @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  status     PartyStatus @default(scheduled)
+  isPublic   Boolean     @default(true) @map("is_public")
+  state      Json
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  members    WatchPartyMember[]
+
+  @@index([status, createdAt])
+  @@map("watch_parties")
+}
+
+model WatchPartyMember {
+  partyId  String     @map("party_id")
+  party    WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  userId   String     @map("user_id")
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime   @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  @@id([partyId, userId])
+  @@map("watch_party_members")
 }
 
 model PointsLedgerEntry {

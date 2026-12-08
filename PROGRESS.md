@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 15: Cinema & watch parties, _next_
+**Current phase:** Phase 16: AI bots, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -25,7 +25,7 @@
 | 12    | Polls & debate             | ✅ complete | [Lesson 12](docs/learning/phase-12-polls-debate.md)           | autonomous |
 | 13    | Games (single) + points    | ✅ complete | [Lesson 13](docs/learning/phase-13-games.md)                  | autonomous |
 | 14    | Multiplayer games          | ✅ slice    | [Lesson 14](docs/learning/phase-14-multiplayer.md)            | autonomous |
-| 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
+| 15    | Cinema & watch parties     | ✅ slice    | [Lesson](docs/learning/phase-cinema.md)                       | autonomous |
 | 16    | AI bots                    | ⏳          | —                                                             | —          |
 | 17    | Marketplace & payments     | ✅ complete | [Lesson 17](docs/learning/phase-17-marketplace.md)            | autonomous |
 | 18    | Learning & student hub     | ✅ slice    | [Lesson 15](docs/learning/phase-15-learning.md)               | autonomous |
@@ -1298,6 +1298,48 @@ a seller; legal review of intermediary rules remains owner-blocked ⚖️.
 7. The balance increases by 100; the order is `paid`.
 8. Send the same webhook five times (or use the test) and confirm one grant.
 9. Buy a frame twice with the same idempotency key; the balance drops once.
+
+## Phase 15 tasks (cinema)
+
+- [x] Cinema title/source/party/member schema
+- [x] Cached catalogue + allow-listed sources (YouTube/Archive/HLS)
+- [x] Public-domain seed with licence metadata
+- [x] Host-only party controls; guest 403
+- [x] Socket.IO `party:join/sync/control/ping`
+- [x] `/cinema`, title detail, `/party/[id]` UI
+- [x] Integration test: host creates, guest joins, guest control denied
+- [ ] TMDB worker/adapter, JustWatch providers, search/trending
+- [ ] Player timeline sync/drift correction, party chat
+- [ ] Reviews, watchlist, diary, episode tracking, lists
+
+## Phase 15 report (cinema)
+
+**What is built.** A provider-neutral cinema catalogue backed by cached rows,
+allow-listed video sources, public-domain seed content, host-created watch
+parties with a server timeline, Socket.IO party rooms and host-only controls.
+UI at `/cinema`, title pages and party pages.
+
+**Verified.** Integration test creates a party from the seeded _Nosferatu_
+source, joins as a guest, confirms the guest cannot control (`403`), and the
+host can start playback (`state.playing=true`). 23 integration tests pass.
+
+**Deviations.** No TMDB integration (no key/decision), so the catalogue is a
+seed. The iframe player does not yet follow the server timeline; drift
+correction and party chat are deferred. Only public-domain/cached sources ship;
+licensed adapters are designed but not implemented.
+
+**Lesson:** [Cinema and watch parties](docs/learning/phase-cinema.md).
+**ADR:** [0022 — Cinema and watch parties](docs/adr/0022-cinema-watch-parties.md).
+
+### Manual test checklist (owner, ~5 min)
+
+1. Open `/tr/cinema`; the seeded public-domain title is listed.
+2. Open the title; the licence/attribution line is shown.
+3. Log in and start a watch party; the party page embeds the source.
+4. Open the party in a second account; “Oynat” is not available.
+5. As host press play; the state changes for both.
+6. Stop the network to TMDB (there is none in this slice); the page still loads.
+7. Check the source row in the DB; only `archive_org` is enabled.
 
 ## Owner feedback
 

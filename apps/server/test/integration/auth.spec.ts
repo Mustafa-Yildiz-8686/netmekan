@@ -2435,6 +2435,102 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect(mismatches).toEqual([{ userId: body.user.id, cached: 999, actual: 50 }]);
   });
 
+  it("restricts watch-party controls to the host", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "cinema pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "cinema pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const host = await createUser("cinema-host@example.com", "cinemahost");
+    const guest = await createUser("cinema-guest@example.com", "cinemaguest");
+    const title = await app.inject({ method: "GET", url: "/api/v1/cinema/titles/nosferatu-1922" });
+    expect(title.statusCode).toBe(200);
+    const detail = title.json() as {
+      title: { id: string };
+      sources: Array<{ id: string; provider: string }>;
+    };
+    expect(detail.sources[0]?.provider).toBe("archive_org");
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/cinema/parties",
+      headers: host.headers,
+      payload: { titleId: detail.title.id, sourceId: detail.sources[0]?.id, isPublic: true },
+    });
+    expect(created.statusCode).toBe(200);
+    const party = created.json() as { publicId: string; isHost: boolean };
+    expect(party.isHost).toBe(true);
+
+    const join = await app.inject({
+      method: "POST",
+      url: `/api/v1/cinema/parties/${party.publicId}/join`,
+      headers: guest.headers,
+      payload: {},
+    });
+    expect(join.statusCode).toBe(200);
+
+    const denied = await app.inject({
+      method: "POST",
+      url: `/api/v1/cinema/parties/${party.publicId}/control`,
+      headers: guest.headers,
+      payload: { action: "play" },
+    });
+    expect(denied.statusCode).toBe(403);
+
+    const played = await app.inject({
+      method: "POST",
+      url: `/api/v1/cinema/parties/${party.publicId}/control`,
+      headers: host.headers,
+      payload: { action: "play" },
+    });
+    expect(played.statusCode).toBe(200);
+    expect((played.json() as { state: { playing: boolean } }).state.playing).toBe(true);
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

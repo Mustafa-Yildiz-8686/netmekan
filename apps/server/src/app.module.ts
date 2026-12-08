@@ -12,6 +12,7 @@ import { MailModule } from "./core/mail/mail.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { ChatModule } from "./modules/chat/chat.module.js";
+import { CinemaModule } from "./modules/cinema/cinema.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
 import { LearnModule } from "./modules/learn/learn.module.js";
@@ -56,6 +57,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     LearnModule,
     EventsModule,
     MarketModule,
+    CinemaModule,
   ],
 })
 export class AppModule {}
