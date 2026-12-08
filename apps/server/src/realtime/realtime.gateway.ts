@@ -17,11 +17,17 @@ import { AppConfigService } from "../core/config/app-config.service.js";
 import { PrismaService } from "../core/database/prisma.service.js";
 import { ValkeyService } from "../core/valkey/valkey.service.js";
 import { SessionService } from "../modules/auth/session.service.js";
+import { MatchesService } from "../modules/matches/matches.service.js";
 import type { RequestAuth } from "../modules/auth/auth.types.js";
 
 const THREAD_JOIN = z.object({ threadId: z.string().min(1).max(64) });
 const CHAT_JOIN = z.object({ conversationId: z.string().min(1).max(64) });
 const CHAT_TYPING = z.object({ conversationId: z.string().min(1).max(64) });
+const MATCH_JOIN = z.object({ publicId: z.string().min(1).max(64) });
+const MATCH_MOVE = z.object({
+  publicId: z.string().min(1).max(64),
+  cell: z.number().int().min(0).max(41),
+});
 const PRESENCE_WINDOW_MS = 120_000;
 
 interface SocketData {
@@ -48,6 +54,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     private readonly sessions: SessionService,
     private readonly prisma: PrismaService,
     private readonly valkey: ValkeyService,
+    private readonly matches: MatchesService,
   ) {}
 
   afterInit(server: Server): void {
@@ -247,5 +254,51 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       if (Number(bucket) * 10_000 < windowStart) data.threadJoins.delete(name);
     }
     return count <= limit;
+  }
+
+  @SubscribeMessage("match:join")
+  async handleMatchJoin(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<{ event: string; data: unknown }> {
+    const parsed = MATCH_JOIN.safeParse(body);
+    if (!parsed.success) return { event: "error", data: { code: "invalid_payload" } };
+    const data = client.data as SocketData;
+    if (!data.auth) return { event: "error", data: { code: "unauthenticated" } };
+    if (!this.allow(client, "match:join", 20)) {
+      return { event: "error", data: { code: "rate_limited" } };
+    }
+    try {
+      const match = await this.matches.get(data.auth, parsed.data.publicId);
+      await client.join(`match:${match.id}`);
+      return { event: "match:state", data: match };
+    } catch {
+      return { event: "error", data: { code: "match_not_found" } };
+    }
+  }
+
+  @SubscribeMessage("match:move")
+  async handleMatchMove(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<{ event: string; data: unknown }> {
+    const parsed = MATCH_MOVE.safeParse(body);
+    if (!parsed.success) return { event: "error", data: { code: "invalid_payload" } };
+    const data = client.data as SocketData;
+    if (!data.auth) return { event: "error", data: { code: "unauthenticated" } };
+    if (!this.allow(client, "match:move", 10)) {
+      return { event: "error", data: { code: "rate_limited" } };
+    }
+    try {
+      const match = await this.matches.move(data.auth, parsed.data.publicId, parsed.data.cell);
+      this.server.to(`match:${match.id}`).emit("match:state", match);
+      return { event: "match:state", data: match };
+    } catch (error: unknown) {
+      const code =
+        error && typeof error === "object" && "response" in error
+          ? ((error.response as { code?: string }).code ?? "match.error")
+          : "match.error";
+      return { event: "error", data: { code } };
+    }
   }
 }

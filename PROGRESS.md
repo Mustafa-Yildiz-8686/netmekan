@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 14: Multiplayer games, _next_
+**Current phase:** Phase 15: Learning hub, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -24,7 +24,7 @@
 | 11    | Sözlük + knowledge         | ✅ complete | [Lesson 11](docs/learning/phase-11-sozluk.md)                 | autonomous |
 | 12    | Polls & debate             | ✅ complete | [Lesson 12](docs/learning/phase-12-polls-debate.md)           | autonomous |
 | 13    | Games (single) + points    | ✅ complete | [Lesson 13](docs/learning/phase-13-games.md)                  | autonomous |
-| 14    | Multiplayer games          | ⏳          | —                                                             | —          |
+| 14    | Multiplayer games          | ✅ slice    | [Lesson 14](docs/learning/phase-14-multiplayer.md)            | autonomous |
 | 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
 | 16    | AI bots                    | ⏳          | —                                                             | —          |
 | 17    | Marketplace & payments     | ⏳          | —                                                             | —          |
@@ -1111,6 +1111,50 @@ tournaments, streaks or multiplayer yet.
    points.
 7. Check `/tr/games`; your best and the leaderboard update.
 8. Check your profile/achievements endpoint for the game badges.
+
+## Phase 14 tasks
+
+- [x] XOX and Connect Four rules in `packages/games` with tests
+- [x] `game_matches` schema and migration
+- [x] REST lobby: list/create/join/get/move
+- [x] Socket.IO `match:join`, `match:move`, `match:state` rooms
+- [x] Spectator read-only access
+- [x] Lobby and board UI
+- [x] Integration test: join, illegal moves, winner
+- [ ] Chess, drawing/guessing, trivia
+- [ ] Clocks, abandonment, Glicko-2, tournaments
+- [ ] `clientSeq`/version checks, rematch, match chat
+
+## Phase 14 report
+
+**What is built.** Server-authoritative multiplayer for tic-tac-toe and Connect
+Four. Rules live in the shared games package; the API stores the full match
+state; REST supports lobby and fallback moves; Socket.IO rooms broadcast state
+to players and spectators. The UI has a lobby and playable boards.
+
+**Verified.** Shared rules tests cover XOX wins, out-of-turn and taken cells,
+Connect Four column drops, wins and full columns. Integration test creates a
+match, joins as the second player, makes legal moves, sees `not_your_turn` and
+`cell_taken` rejections, and wins; the final state has `status=finished` and the
+correct `winnerId`. 19 integration tests pass.
+
+**Deviations.** This is a slice: chess, drawing and trivia are not built. There
+are no clocks, ratings, tournaments or rematch. Concurrent moves are last-write
+wins because no version check is in the `WHERE` clause. Match chat is not built.
+
+**Lesson:** [Phase 14 — Server-authoritative multiplayer](docs/learning/phase-14-multiplayer.md).
+**ADR:** [0018 — Server-authoritative multiplayer matches](docs/adr/0018-multiplayer-matches.md).
+
+### Manual test checklist (owner, ~6 min)
+
+1. Open `/tr/games/multiplayer`; create an XOX match in one browser.
+2. Join the same match from a second account; the board becomes live.
+3. Make a move; the other browser updates without a reload.
+4. Try clicking an occupied cell or moving out of turn; the server refuses.
+5. Play until a win; both sides show the winner.
+6. Reload both tabs; the final state is still there.
+7. Create a Connect Four match; click a column and watch the piece drop.
+8. Open the match as a third account; the board is visible but not playable.
 
 ## Owner feedback
 

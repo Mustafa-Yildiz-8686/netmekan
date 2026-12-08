@@ -904,6 +904,34 @@
     "arrowHint": "Arrow keys or WASD",
     "result": "Score {score} · Your best {best} · +{points} NP",
     "solo": "Solo",
-    "snakeControls": "Arrow keys or WASD"
+    "snakeControls": "Arrow keys or WASD",
+    "multiplayerTitle": "Multiplayer",
+    "multiplayerDescription": "Tic-tac-toe and Connect Four: server-validated, live for both sides.",
+    "multiplayerCta": "Go to matches"
+  },
+  "Matches": {
+    "title": "Multiplayer",
+    "description": "Tic-tac-toe or Connect Four; moves are validated on the server and both sides see them live.",
+    "newXox": "New tic-tac-toe",
+    "newConnect4": "New Connect Four",
+    "waiting": "Waiting for a player",
+    "live": "Live",
+    "openSeat": "open seat",
+    "join": "Join",
+    "watch": "Watch",
+    "empty": "No open matches. Create one.",
+    "game_xox": "Tic-tac-toe",
+    "game_connect4": "Connect Four",
+    "loading": "Loading…",
+    "waitingForPlayer": "waiting for a player…",
+    "draw": "Draw",
+    "winner": "Winner",
+    "yourTurn": "Your turn",
+    "theirTurn": "Opponent’s turn",
+    "spectator": "You are spectating; moves are disabled.",
+    "cell": "Cell",
+    "column": "Column",
+    "realtimeHint": "Moves travel over Socket.IO instantly; a reload also restores the state.",
+    "login": "Sign in to create a match."
   }
 }

@@ -13,6 +13,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { ChatModule } from "./modules/chat/chat.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
+import { MatchesModule } from "./modules/matches/matches.module.js";
 import { MediaModule } from "./modules/media/media.module.js";
 import { ModerationModule } from "./modules/moderation/moderation.module.js";
 import { NewsModule } from "./modules/news/news.module.js";
@@ -48,6 +49,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     SozlukModule,
     PollsModule,
     GamesModule,
+    MatchesModule,
   ],
 })
 export class AppModule {}

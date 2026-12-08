@@ -1940,6 +1940,106 @@ describe("identity flow with real Postgres and Valkey", () => {
     });
   });
 
+  it("runs a server-authoritative xox match and rejects illegal moves", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "match pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "match pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const one = await createUser("match-one@example.com", "matchone");
+    const two = await createUser("match-two@example.com", "matchtwo");
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/matches",
+      headers: one.headers,
+      payload: { gameKey: "xox" },
+    });
+    expect(created.statusCode).toBe(200);
+    const match = created.json() as { publicId: string };
+
+    const joined = await app.inject({
+      method: "POST",
+      url: `/api/v1/matches/${match.publicId}/join`,
+      headers: two.headers,
+      payload: {},
+    });
+    expect(joined.statusCode).toBe(200);
+    expect(joined.json()).toMatchObject({ status: "live", mySide: 2 });
+
+    async function move(user: { headers: Record<string, string> }, cell: number) {
+      return app.inject({
+        method: "POST",
+        url: `/api/v1/matches/${match.publicId}/moves`,
+        headers: user.headers,
+        payload: { cell },
+      });
+    }
+
+    expect((await move(one, 0)).statusCode).toBe(200);
+    const outOfTurn = await move(one, 1);
+    expect(outOfTurn.statusCode).toBe(400);
+    expect((outOfTurn.json() as { code: string }).code).toBe("match.not_your_turn");
+    const taken = await move(two, 0);
+    expect(taken.statusCode).toBe(400);
+    expect((taken.json() as { code: string }).code).toBe("match.cell_taken");
+
+    expect((await move(two, 3)).statusCode).toBe(200);
+    expect((await move(one, 1)).statusCode).toBe(200);
+    expect((await move(two, 4)).statusCode).toBe(200);
+    const winning = await move(one, 2);
+    expect(winning.statusCode).toBe(200);
+    expect(winning.json()).toMatchObject({
+      status: "finished",
+      winnerId: one.id,
+      isDraw: false,
+    });
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

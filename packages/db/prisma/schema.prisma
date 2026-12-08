@@ -287,6 +287,8 @@ model User {
   debatesCon        Debate[]            @relation("DebateConUser")
   debateVotes       DebateVote[]
   gameSessions      GameSession[]
+  matchesAsOne      GameMatch[]        @relation("MatchPlayerOne")
+  matchesAsTwo      GameMatch[]        @relation("MatchPlayerTwo")
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1165,6 +1167,35 @@ model GameSession {
 /// Double-entry points ledger: every grant writes a positive user entry and a
 /// negative system entry under one transaction id. Balances are derived, never
 /// stored as a mutable counter.
+enum GameMatchStatus {
+  waiting
+  live
+  finished
+}
+
+model GameMatch {
+  id           String           @id
+  publicId     String           @unique @map("public_id")
+  gameKey      String           @map("game_key")
+  status       GameMatchStatus  @default(waiting)
+  playerOneId  String           @map("player_one_id")
+  playerOne    User             @relation("MatchPlayerOne", fields: [playerOneId], references: [id], onDelete: Cascade)
+  playerTwoId  String?          @map("player_two_id")
+  playerTwo    User?            @relation("MatchPlayerTwo", fields: [playerTwoId], references: [id], onDelete: SetNull)
+  state        Json
+  moveCount    Int              @default(0) @map("move_count")
+  winnerId     String?          @map("winner_id")
+  isDraw       Boolean          @default(false) @map("is_draw")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt    DateTime?        @map("started_at") @db.Timestamptz(6)
+  endedAt      DateTime?        @map("ended_at") @db.Timestamptz(6)
+
+  @@index([gameKey, status, createdAt])
+  @@index([playerOneId, createdAt])
+  @@index([playerTwoId, createdAt])
+  @@map("game_matches")
+}
+
 model PointsLedgerEntry {
   id            String   @id
   transactionId String   @map("transaction_id")

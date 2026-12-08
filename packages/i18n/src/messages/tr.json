@@ -904,6 +904,34 @@
     "arrowHint": "Ok tuşları veya WASD",
     "result": "Skor {score} · En iyin {best} · +{points} NP",
     "solo": "Tek kişilik",
-    "snakeControls": "Ok tuşları veya WASD"
+    "snakeControls": "Ok tuşları veya WASD",
+    "multiplayerTitle": "Çok oyunculu",
+    "multiplayerDescription": "XOX ve 4’lü Bağla: sunucu doğrular, iki taraf canlı oynar.",
+    "multiplayerCta": "Maçlara git"
+  },
+  "Matches": {
+    "title": "Çok oyunculu",
+    "description": "XOX veya 4’lü Bağla; hamleler sunucuda doğrulanır, iki taraf da canlı görür.",
+    "newXox": "Yeni XOX",
+    "newConnect4": "Yeni 4’lü Bağla",
+    "waiting": "Oyuncu bekliyor",
+    "live": "Canlı",
+    "openSeat": "boş koltuk",
+    "join": "Katıl",
+    "watch": "İzle",
+    "empty": "Açık maç yok. Yeni bir maç aç.",
+    "game_xox": "XOX",
+    "game_connect4": "4’lü Bağla",
+    "loading": "Yükleniyor…",
+    "waitingForPlayer": "oyuncu bekleniyor…",
+    "draw": "Berabere",
+    "winner": "Kazanan",
+    "yourTurn": "Sıra sende",
+    "theirTurn": "Sıra rakipte",
+    "spectator": "İzleyicisin; hamle yapamazsın.",
+    "cell": "Kare",
+    "column": "Sütun",
+    "realtimeHint": "Hamleler Socket.IO üzerinden anında iletilir; sayfayı yenilemek de durumu getirir.",
+    "login": "Maç açmak için giriş yap."
   }
 }

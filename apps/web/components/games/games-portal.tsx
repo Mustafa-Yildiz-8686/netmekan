@@ -98,6 +98,16 @@ export function GamesPortal() {
         </ol>
       </section>
 
+      <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="text-lg font-bold">{t("multiplayerTitle")}</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">{t("multiplayerDescription")}</p>
+        <Link
+          href="/games/multiplayer"
+          className="mt-3 inline-block rounded-[var(--radius-md)] bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-contrast)]"
+        >
+          {t("multiplayerCta")}
+        </Link>
+      </div>
       <p className="mt-6 text-xs text-[var(--text-muted)]">{t("moreSoon")}</p>
     </div>
   );
