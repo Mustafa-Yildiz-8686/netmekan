@@ -64,6 +64,8 @@ export default async function LocaleLayout({ children, params }: Props) {
     Games: messages.Games,
     Matches: messages.Matches,
     Learn: messages.Learn,
+    Events: messages.Events,
+    Groups: messages.Groups,
     Report: messages.Report,
     Profile: messages.Profile,
     Members: messages.Members,

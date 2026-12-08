@@ -2163,6 +2163,154 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect(new Date(reviewed.dueAt).getTime()).toBeGreaterThan(Date.now());
   });
 
+  it("gates event links, writes valid ICS and hides secret groups", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string, trustLevel = 0) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "event pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      if (trustLevel > 0) {
+        const created = await app
+          .get(PrismaService)
+          .user.findUniqueOrThrow({ where: { username } });
+        await app.get(PrismaService).user.update({
+          where: { id: created.id },
+          data: { trustLevel },
+        });
+      }
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "event pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const organizer = await createUser("event-org@example.com", "eventorg", 1);
+
+    const group = await app.inject({
+      method: "POST",
+      url: "/api/v1/groups",
+      headers: organizer.headers,
+      payload: {
+        name: "Test Kulübü",
+        slug: "test-kulubu",
+        description: "Test amaçlı bir topluluk.",
+        visibility: "public",
+        joinPolicy: "open",
+      },
+    });
+    expect(group.statusCode).toBe(200);
+    const secret = await app.inject({
+      method: "POST",
+      url: "/api/v1/groups",
+      headers: organizer.headers,
+      payload: {
+        name: "Gizli Kulüp",
+        slug: "gizli-kulup",
+        description: "Listelenmemesi gereken kulüp.",
+        visibility: "secret",
+        joinPolicy: "invite",
+      },
+    });
+    expect(secret.statusCode).toBe(200);
+    const hidden = await app.inject({ method: "GET", url: "/api/v1/groups/gizli-kulup" });
+    expect(hidden.statusCode).toBe(404);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/events",
+      headers: organizer.headers,
+      payload: {
+        title: "Test buluşması",
+        description: "Etkinlik açıklaması yeterince uzun.",
+        kind: "online",
+        startsAt: "2027-01-15T17:00:00.000Z",
+        timezone: "Europe/Istanbul",
+        onlineUrl: "https://example.com/live",
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    const event = created.json() as { publicId: string };
+
+    const before = await app.inject({ method: "GET", url: `/api/v1/events/${event.publicId}` });
+    expect((before.json() as { event: { onlineUrl: string | null } }).event.onlineUrl).toBeNull();
+
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/events/${event.publicId}/rsvp`,
+      headers: organizer.headers,
+      payload: { status: "going" },
+    });
+    const stillHidden = await app.inject({
+      method: "GET",
+      url: `/api/v1/events/${event.publicId}`,
+    });
+    expect(
+      (stillHidden.json() as { event: { onlineUrl: string | null } }).event.onlineUrl,
+    ).toBeNull();
+
+    await app.get(PrismaService).event.update({
+      where: { publicId: event.publicId },
+      data: { startsAt: new Date(Date.now() + 5 * 60_000) },
+    });
+    const visible = await app.inject({
+      method: "GET",
+      url: `/api/v1/events/${event.publicId}`,
+      headers: { cookie: organizer.headers.cookie },
+    });
+    expect(visible.json()).toMatchObject({
+      onlineUrlVisible: true,
+      event: { onlineUrl: "https://example.com/live" },
+    });
+
+    const ics = await app.inject({
+      method: "GET",
+      url: `/api/v1/events/${event.publicId}/ics`,
+    });
+    expect(ics.statusCode).toBe(200);
+    expect(ics.body).toContain("BEGIN:VCALENDAR");
+    // 20:00 Europe/Istanbul is 17:00 UTC; ICS uses UTC instants.
+    expect(ics.body).toContain("DTSTART");
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

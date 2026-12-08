@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 16: Events & groups, _next_
+**Current phase:** Phase 17: Marketplace & payments, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -1204,6 +1204,52 @@ student verification. Due dates are UTC instants.
 6. Review a due card with grade 5; it disappears from today’s queue.
 7. Open `/tr/learn/student`, search a university and join it.
 8. Check that its board shows “pano 20 kişide açılır” until 20 members.
+
+## Phase 16 tasks
+
+- [x] Event/RSVP schema with UTC instants + organizer timezone
+- [x] Online link gate (going + 15-minute window), server-side
+- [x] Capacity overflow → waitlist, cancel promotes oldest
+- [x] `.ics` export with UTC DTSTART
+- [x] Group/public/private/secret, join policies, membership, requests
+- [x] Secret groups return 404
+- [x] `/events` and `/groups` UI
+- [x] Integration test: link gate, secret 404, ICS
+- [ ] RRULE expansion and “this/future” edits
+- [ ] Reminders, personal calendar feed, group boards/chat
+- [ ] Approval UI, waitlist notifications, event covers, JSON-LD
+
+## Phase 16 report
+
+**What is built.** An events calendar with online/in-person/hybrid events,
+RSVP (going/maybe/not going), capacity waitlist and promotion, a server-side
+meeting-link gate, `.ics` export, and groups with public/private/secret
+visibility, join policies, membership roles and join requests. UIs at `/events`
+and `/groups`.
+
+**Verified.** Integration test proves a secret group is `404` to non-members,
+an event's online URL is absent from the public detail, stays absent after RSVP
+while outside the 15-minute window, becomes visible inside the window, and the
+`.ics` endpoint returns a VCALENDAR with a DTSTART. 21 integration tests pass.
+
+**Deviations.** RRULE is stored but not expanded; only the first occurrence is
+shown. No reminder jobs, calendar subscription feed, group boards/chat, approval
+UI, event covers, post-event feedback or JSON-LD. ICS uses UTC rather than
+`TZID` (valid and simpler; both are accepted by calendar clients).
+
+**Lesson:** [Phase 16 — Events, calendars and groups](docs/learning/phase-16-events-groups.md).
+**ADR:** [0020 — Events, RSVPs and groups](docs/adr/0020-events-groups.md).
+
+### Manual test checklist (owner, ~7 min)
+
+1. Open `/tr/events`; create an online event 10 minutes in the future with a URL.
+2. Open the event as another account; the URL is not shown before RSVP.
+3. RSVP “Katılıyorum”; after the window opens, the URL becomes visible.
+4. Download the `.ics`; import it into a calendar and check the time.
+5. Create an event 20:00 Istanbul; a Berlin-timezone browser shows 18:00.
+6. Open `/tr/groups`; create a public group and join it from another account.
+7. Create a secret group; open its URL logged out — it is a 404, not a 403.
+8. Request to join a private group; check the pending request in the DB/API.
 
 ## Owner feedback
 
