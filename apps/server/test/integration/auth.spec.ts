@@ -2040,6 +2040,129 @@ describe("identity flow with real Postgres and Valkey", () => {
     });
   });
 
+  it("serves lessons without leaking quiz answers and validates attempts server-side", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "learn-user@example.com",
+        username: "learnuser",
+        password: "learn pass 12345",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token },
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "learnuser", password: "learn pass 12345", rememberMe: false },
+    });
+    const body = login.json() as { csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const headers = {
+      cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+      origin: ORIGIN,
+      "x-csrf-token": body.csrfToken,
+      "content-type": "application/json",
+    };
+
+    const course = await app.inject({
+      method: "GET",
+      url: "/api/v1/learn/courses/netmekan-nasil-yapildi",
+    });
+    expect(course.statusCode).toBe(200);
+    const detail = course.json() as { lessons: Array<{ id: string }> };
+    const lessonId = detail.lessons[0]?.id;
+    const lesson = await app.inject({ method: "GET", url: `/api/v1/learn/lessons/${lessonId}` });
+    expect(lesson.statusCode).toBe(200);
+    const lessonJson = lesson.json() as { quiz: Array<{ id: string; options: string[] }> };
+    expect(lessonJson.quiz.length).toBeGreaterThan(0);
+    expect(JSON.stringify(lessonJson)).not.toContain("correctIndex");
+
+    const questionId = lessonJson.quiz[0]?.id;
+    const wrong = await app.inject({
+      method: "POST",
+      url: `/api/v1/learn/quizzes/${questionId}/attempts`,
+      headers,
+      payload: { choice: 1 },
+    });
+    expect(wrong.statusCode).toBe(200);
+    expect(wrong.json()).toMatchObject({ correct: false, correctIndex: 0 });
+
+    const universities = await app.inject({
+      method: "GET",
+      url: "/api/v1/student/universities?q=Boğaziçi",
+    });
+    const university = (
+      universities.json() as { items: Array<{ id: string; boardVisible: boolean }> }
+    ).items[0]!;
+    expect(university.boardVisible).toBe(false);
+    await app.inject({
+      method: "PUT",
+      url: "/api/v1/me/education",
+      headers,
+      payload: { universityId: university.id, isPublic: true },
+    });
+    const after = await app.inject({
+      method: "GET",
+      url: "/api/v1/student/universities?q=Boğaziçi",
+    });
+    expect((after.json() as { items: Array<{ memberCount: number }> }).items[0]?.memberCount).toBe(
+      1,
+    );
+
+    const deck = await app.inject({
+      method: "POST",
+      url: "/api/v1/learn/decks",
+      headers,
+      payload: { title: "HTTP kodları", isPublic: false },
+    });
+    expect(deck.statusCode).toBe(200);
+    const deckId = (deck.json() as { id: string }).id;
+    const card = await app.inject({
+      method: "POST",
+      url: "/api/v1/learn/cards",
+      headers,
+      payload: { deckId, front: "404", back: "Not Found" },
+    });
+    expect(card.statusCode).toBe(204);
+    const due = await app.inject({
+      method: "GET",
+      url: "/api/v1/learn/reviews/due",
+      headers: { cookie: headers.cookie },
+    });
+    const dueCard = (due.json() as Array<{ id: string }>)[0]!;
+    const review = await app.inject({
+      method: "POST",
+      url: `/api/v1/learn/cards/${dueCard.id}/review`,
+      headers,
+      payload: { grade: 5 },
+    });
+    expect(review.statusCode).toBe(200);
+    const reviewed = review.json() as { dueAt: string };
+    expect(new Date(reviewed.dueAt).getTime()).toBeGreaterThan(Date.now());
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

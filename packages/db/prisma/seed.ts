@@ -524,6 +524,154 @@ async function seedForum(): Promise<void> {
       });
     }
   }
+
+  const universities = [
+    ["Boğaziçi Üniversitesi", "İstanbul", "bogazici"],
+    ["Orta Doğu Teknik Üniversitesi", "Ankara", "odtu"],
+    ["İstanbul Teknik Üniversitesi", "İstanbul", "itu"],
+    ["Hacettepe Üniversitesi", "Ankara", "hacettepe"],
+    ["Ege Üniversitesi", "İzmir", "ege"],
+    ["Ankara Üniversitesi", "Ankara", "ankara"],
+    ["Marmara Üniversitesi", "İstanbul", "marmara"],
+    ["Gazi Üniversitesi", "Ankara", "gazi"],
+    ["Dokuz Eylül Üniversitesi", "İzmir", "dokuz-eylul"],
+    ["Yıldız Teknik Üniversitesi", "İstanbul", "yildiz"],
+  ] as const;
+  for (const [name, city, slug] of universities) {
+    const existing = await prisma.university.findUnique({ where: { slug } });
+    if (existing) continue;
+    await prisma.university.create({ data: { id: randomUUID(), name, city, slug } });
+  }
+
+  const externalCourses = [
+    {
+      slug: "cs50",
+      title: "CS50: Bilgisayar Bilimlerine Giriş",
+      description: "Harvard'ın ücretsiz giriş dersi: algoritmalar, C, Python, SQL ve web.",
+      provider: "Harvard / edX",
+      externalUrl: "https://cs50.harvard.edu/x/",
+      language: "en",
+      level: "beginner" as const,
+      topics: ["bilgisayar bilimi", "programlama"],
+      estimatedHours: 100,
+    },
+    {
+      slug: "the-odin-project",
+      title: "The Odin Project",
+      description: "Proje tabanlı, açık kaynak tam yığın web geliştirme müfredatı.",
+      provider: "The Odin Project",
+      externalUrl: "https://www.theodinproject.com/",
+      language: "en",
+      level: "beginner" as const,
+      topics: ["web", "javascript"],
+      estimatedHours: 300,
+    },
+    {
+      slug: "khan-akademi-matematik",
+      title: "Khan Akademi Matematik",
+      description: "Temel matematikten calculus'a kadar ücretsiz dersler ve alıştırmalar.",
+      provider: "Khan Academy",
+      externalUrl: "https://tr.khanacademy.org/math",
+      language: "tr",
+      level: "beginner" as const,
+      topics: ["matematik"],
+      estimatedHours: 80,
+    },
+  ];
+  for (const course of externalCourses) {
+    const existing = await prisma.course.findUnique({ where: { slug: course.slug } });
+    if (existing) continue;
+    await prisma.course.create({
+      data: {
+        id: randomUUID(),
+        ...course,
+        kind: "external",
+        isPublished: true,
+        linkStatus: "unknown",
+      },
+    });
+  }
+
+  const flagshipSlug = "netmekan-nasil-yapildi";
+  const flagship = await prisma.course.findUnique({ where: { slug: flagshipSlug } });
+  if (!flagship) {
+    await prisma.course.create({
+      data: {
+        id: randomUUID(),
+        slug: flagshipSlug,
+        title: "netmekan Nasıl Yapıldı",
+        description:
+          "Bu sitenin mimarisini kendi derslerinden öğren: istek yolu, veritabanı, realtime ve güvenlik.",
+        kind: "internal",
+        language: "tr",
+        level: "beginner",
+        topics: ["mimari", "web"],
+        estimatedHours: 2,
+        isPublished: true,
+        lessons: {
+          create: [
+            {
+              id: randomUUID(),
+              slug: "bir-istegin-yolculugu",
+              title: "Bir isteğin yolculuğu",
+              position: 1,
+              bodyMd:
+                "Tarayıcıdan çıkan bir istek Caddy'ye, oradan API'ye gider. API oturumu doğrular, veritabanını okur ve JSON döner.\n\nBu derste katmanları ve aralarındaki sözleşmeleri öğreniyoruz.",
+              bodyHtml:
+                "<p>Tarayıcıdan çıkan bir istek Caddy'ye, oradan API'ye gider. API oturumu doğrular, veritabanını okur ve JSON döner.</p><p>Bu derste katmanları ve aralarındaki sözleşmeleri öğreniyoruz.</p>",
+              quiz: {
+                create: [
+                  {
+                    id: randomUUID(),
+                    kind: "single",
+                    prompt: "Aynı origin'i korumak neyi kolaylaştırır?",
+                    options: ["Cookie, CSRF ve CORS", "Veritabanı yedeği", "CSS derleme"],
+                    correctIndex: 0,
+                    explanation: "Tek origin, tarayıcının çerez ve CSRF kurallarını basitleştirir.",
+                    position: 1,
+                  },
+                ],
+              },
+            },
+            {
+              id: randomUUID(),
+              slug: "veritabani-ve-migration",
+              title: "Veritabanı ve migration",
+              position: 2,
+              bodyMd:
+                "Şema Prisma ile tanımlanır. Migration'lar sürüm kontrolündedir; üretimde `migrate deploy` çalışır. Geriye dönük uyumlu migration, güvenli dağıtımın temelidir.",
+              bodyHtml:
+                "<p>Şema Prisma ile tanımlanır. Migration'lar sürüm kontrolündedir; üretimde <code>migrate deploy</code> çalışır.</p><p>Geriye dönük uyumlu migration, güvenli dağıtımın temelidir.</p>",
+              quiz: {
+                create: [
+                  {
+                    id: randomUUID(),
+                    kind: "true_false",
+                    prompt: "Üretimde prisma migrate dev kullanılmalıdır.",
+                    options: ["Doğru", "Yanlış"],
+                    correctIndex: 1,
+                    explanation:
+                      "Üretimde migrate deploy kullanılır; dev komutu şema değiştirebilir.",
+                    position: 1,
+                  },
+                ],
+              },
+            },
+            {
+              id: randomUUID(),
+              slug: "realtime-ve-redis",
+              title: "Realtime ve Redis",
+              position: 3,
+              bodyMd:
+                "Socket.IO odaları canlı mesajları taşır. Birden fazla API/realtime örneği olduğunda Redis adapter, odaları süreçler arasında paylaşır.",
+              bodyHtml:
+                "<p>Socket.IO odaları canlı mesajları taşır. Birden fazla örnek olduğunda Redis adapter, odaları süreçler arasında paylaşır.</p>",
+            },
+          ],
+        },
+      },
+    });
+  }
 }
 
 async function seedBadges(): Promise<void> {

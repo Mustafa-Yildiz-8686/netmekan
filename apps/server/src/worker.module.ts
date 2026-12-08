@@ -6,6 +6,7 @@ import { JobsModule } from "./core/jobs/jobs.module.js";
 import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { OutboxRelay } from "./core/outbox/outbox.relay.js";
 import { MediaModule } from "./modules/media/media.module.js";
+import { LearnLinkChecker } from "./modules/learn/learn.jobs.js";
 import { NewsModule } from "./modules/news/news.module.js";
 
 @Module({
@@ -18,6 +19,6 @@ import { NewsModule } from "./modules/news/news.module.js";
     MediaModule,
     NewsModule,
   ],
-  providers: [OutboxRelay],
+  providers: [OutboxRelay, LearnLinkChecker],
 })
 export class WorkerModule {}

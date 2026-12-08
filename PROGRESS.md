@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 15: Learning hub, _next_
+**Current phase:** Phase 16: Events & groups, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -1155,6 +1155,55 @@ wins because no version check is in the `WHERE` clause. Match chat is not built.
 6. Reload both tabs; the final state is still there.
 7. Create a Connect Four match; click a column and watch the piece drop.
 8. Open the match as a third account; the board is visible but not playable.
+
+## Phase 15 tasks
+
+- [x] Course/lesson/quiz/enrollment/review/progress schema
+- [x] SM-2 flashcards with unit tests
+- [x] Server-side quiz validation; answers absent until attempt
+- [x] External link checker job through SafeHttpClient
+- [x] University directory + education profile + threshold flag
+- [x] `/learn`, course, lesson/quiz, `/learn/cards`, `/learn/student`
+- [x] Seed: 3 external courses, 1 internal with quizzes, 10 universities
+- [x] Integration test: no answer leak, attempt, threshold, flashcard due date
+- [ ] Course authoring UI, reviews UI, CSV import/export
+- [ ] Study timer/rooms, exam calendar, university boards, student email verify
+- [ ] Dead-link admin queue and certificate pages
+
+## Phase 15 report
+
+**What is built.** A learning hub with curated external course metadata, a
+flagship internal course with Markdown lessons and server-validated quizzes,
+enrollment and reviews, SM-2 flashcards with due review, a university directory
+with education profiles and threshold-gated boards, and a worker that flags dead
+external course links.
+
+**Verified.** SM-2 unit tests pin 1/6/16-day intervals, failure resets and the
+1.3 ease floor. Integration test fetches a lesson and proves the payload does
+not contain `correctIndex`, submits a wrong answer and receives the correct key
+plus explanation, checks a university starts locked, joins it and sees the
+member count, then creates a deck/card and reviews it; the next due date is in
+the future. 20 integration tests and 31 server unit tests pass.
+
+**Deviations.** No authoring UI or admin dead-link queue. University “boards” are
+represented by a visibility flag; the actual forum board is not auto-created.
+No CSV import/export, study timer, exam calendar, certificates or email-domain
+student verification. Due dates are UTC instants.
+
+**Lesson:** [Phase 15 — Learning hub, quizzes and spaced repetition](docs/learning/phase-15-learning.md).
+**ADR:** [0019 — Learning hub and SM-2 flashcards](docs/adr/0019-learning-hub.md).
+
+### Manual test checklist (owner, ~7 min)
+
+1. Open `/tr/learn`; the seeded courses appear.
+2. Open “netmekan Nasıl Yapıldı”; read a lesson.
+3. Answer a quiz wrong; the correct option and explanation appear only after
+   submitting.
+4. Mark the lesson complete; the progress bar increases.
+5. Open `/tr/learn/cards`, create a deck and add a card via the API/seed.
+6. Review a due card with grade 5; it disappears from today’s queue.
+7. Open `/tr/learn/student`, search a university and join it.
+8. Check that its board shows “pano 20 kişide açılır” until 20 members.
 
 ## Owner feedback
 

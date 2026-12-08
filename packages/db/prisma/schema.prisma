@@ -289,6 +289,14 @@ model User {
   gameSessions      GameSession[]
   matchesAsOne      GameMatch[]        @relation("MatchPlayerOne")
   matchesAsTwo      GameMatch[]        @relation("MatchPlayerTwo")
+  coursesCreated    Course[]
+  courseEnrollments CourseEnrollment[]
+  courseReviews     CourseReview[]
+  quizAttempts      QuizAttempt[]
+  lessonProgress    LessonProgress[]
+  flashcardDecks    FlashcardDeck[]
+  flashcardReviews  FlashcardReview[]
+  education         EducationProfile?
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1194,6 +1202,206 @@ model GameMatch {
   @@index([playerOneId, createdAt])
   @@index([playerTwoId, createdAt])
   @@map("game_matches")
+}
+
+enum CourseKind {
+  external
+  internal
+}
+
+enum CourseLevel {
+  beginner
+  intermediate
+  advanced
+}
+
+enum LinkStatus {
+  unknown
+  ok
+  dead
+}
+
+model Course {
+  id           String         @id
+  slug         String         @unique
+  title        String
+  description  String         @db.Text
+  kind         CourseKind     @default(external)
+  provider     String?
+  externalUrl  String?        @map("external_url")
+  language     String         @default("tr")
+  level        CourseLevel    @default(beginner)
+  topics       String[]       @default([])
+  estimatedHours Int?         @map("estimated_hours")
+  isPublished  Boolean        @default(false) @map("is_published")
+  linkStatus   LinkStatus     @default(unknown) @map("link_status")
+  lastCheckedAt DateTime?     @map("last_checked_at") @db.Timestamptz(6)
+  createdById  String?        @map("created_by_id")
+  createdBy    User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  lessons      CourseLesson[]
+  enrollments  CourseEnrollment[]
+  reviews      CourseReview[]
+
+  @@index([isPublished, language])
+  @@map("courses")
+}
+
+model CourseLesson {
+  id           String   @id
+  courseId     String   @map("course_id")
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug         String
+  title        String
+  bodyMd       String   @map("body_md") @db.Text
+  bodyHtml     String   @map("body_html") @db.Text
+  position     Int      @default(0)
+  quiz         QuizQuestion[]
+  progress     LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@index([courseId, position])
+  @@map("course_lessons")
+}
+
+model CourseEnrollment {
+  courseId   String   @map("course_id")
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([courseId, userId])
+  @@map("course_enrollments")
+}
+
+model CourseReview {
+  id        String   @id
+  courseId  String   @map("course_id")
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([courseId, userId])
+  @@map("course_reviews")
+}
+
+model LessonProgress {
+  lessonId    String       @map("lesson_id")
+  lesson      CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId      String       @map("user_id")
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completedAt DateTime     @default(now()) @map("completed_at") @db.Timestamptz(6)
+
+  @@id([lessonId, userId])
+  @@map("lesson_progress")
+}
+
+enum QuizKind {
+  single
+  true_false
+}
+
+model QuizQuestion {
+  id          String      @id
+  lessonId    String      @map("lesson_id")
+  lesson      CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kind        QuizKind    @default(single)
+  prompt      String      @db.Text
+  options     Json
+  correctIndex Int        @map("correct_index")
+  explanation String?     @db.Text
+  position    Int         @default(0)
+  attempts    QuizAttempt[]
+
+  @@index([lessonId, position])
+  @@map("quiz_questions")
+}
+
+model QuizAttempt {
+  id          String   @id
+  questionId  String   @map("question_id")
+  question    QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  choice      Int
+  correct     Boolean
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("quiz_attempts")
+}
+
+model FlashcardDeck {
+  id          String   @id
+  ownerId     String?  @map("owner_id")
+  owner       User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  cards       Flashcard[]
+
+  @@map("flashcard_decks")
+}
+
+model Flashcard {
+  id         String   @id
+  deckId     String   @map("deck_id")
+  deck       FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  front      String   @db.Text
+  back       String   @db.Text
+  ease       Float    @default(2.5)
+  interval   Int      @default(0)
+  repetitions Int     @default(0)
+  dueAt      DateTime @default(now()) @map("due_at") @db.Timestamptz(6)
+  reviews    FlashcardReview[]
+
+  @@index([deckId, dueAt])
+  @@map("flashcards")
+}
+
+model FlashcardReview {
+  id        String   @id
+  cardId    String   @map("card_id")
+  card      Flashcard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grade     Int
+  interval  Int
+  ease      Float
+  reviewedAt DateTime @default(now()) @map("reviewed_at") @db.Timestamptz(6)
+
+  @@index([userId, reviewedAt])
+  @@map("flashcard_reviews")
+}
+
+model University {
+  id        String   @id
+  name      String   @unique
+  city      String?
+  slug      String   @unique
+  threshold Int      @default(20)
+  education EducationProfile[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("universities")
+}
+
+model EducationProfile {
+  userId       String     @id @map("user_id")
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  universityId String     @map("university_id")
+  university   University @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department   String?
+  startYear    Int?       @map("start_year")
+  isPublic     Boolean    @default(true) @map("is_public")
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([universityId])
+  @@map("education_profiles")
 }
 
 model PointsLedgerEntry {
