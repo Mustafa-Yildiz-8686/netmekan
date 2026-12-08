@@ -367,7 +367,15 @@
     "sessionsAction": "Oturumları yönet",
     "welcomeSubject": "netmekan'a hoş geldin",
     "welcomeBody": "Merhaba {username}, e-posta adresin doğrulandı. Artık topluluğa katılabilirsin.",
-    "footer": "netmekan · internetin ortak mekânı"
+    "footer": "netmekan · internetin ortak mekânı",
+    "newsletterConfirmSubject": "Bülten aboneliğini onayla · netmekan",
+    "newsletterConfirmHeading": "Bülten aboneliğini onayla",
+    "newsletterConfirmBody": "Merhaba, netmekan bültenine abone olmak için aşağıdaki bağlantıya tıkla. Bağlantı 48 saat geçerli. Abonelikten çıkmak için: {unsubscribe}",
+    "newsletterConfirmAction": "Aboneliği onayla",
+    "newsletterConfirmedSubject": "Bülten aboneliğin onaylandı · netmekan",
+    "newsletterConfirmedBody": "Merhaba, netmekan bültenine abone oldun. Abonelikten çıkmak için: {unsubscribe}",
+    "newsletterWelcomeHeading": "Bültene hoş geldin",
+    "newsletterConfirmedAction": "Siteye git"
   },
   "Forum": {
     "indexTitle": "Forum",
@@ -527,7 +535,20 @@
     "legalTitle": "Hukuki talepler",
     "noLegal": "Hukuki talep yok.",
     "markReview": "İncelemeye al",
-    "refuse": "Reddet"
+    "refuse": "Reddet",
+    "news": "Haberler",
+    "newsTitle": "Haber kaynakları",
+    "sourceName": "Kaynak adı",
+    "category": "Kategori",
+    "addSource": "Kaynak ekle",
+    "fetchNow": "Şimdi çek",
+    "neverFetched": "Hiç çekilmedi",
+    "errors": "hata",
+    "noSources": "Henüz kaynak yok.",
+    "newsletter": "Bülten",
+    "newsletterTitle": "Bülten aboneleri",
+    "newsletterDescription": "{count} onaylı abone.",
+    "newsletterEmpty": "Henüz onaylı abone yok."
   },
   "Notifications": {
     "title": "Bildirimler",
@@ -730,5 +751,31 @@
     "login": "Mesajlaşmak için giriş yap.",
     "error": "Mesaj gönderilemedi.",
     "roomsDescription": "Herkese açık odalar."
+  },
+  "News": {
+    "title": "Haberler",
+    "description": "Türkiye ve dünyadan güncel başlıklar, kaynağıyla birlikte.",
+    "empty": "Henüz haber yok. Yönetici bir RSS kaynağı eklediğinde burası dolar.",
+    "more": "Daha fazla yükle",
+    "notFound": "Haber bulunamadı.",
+    "summaryNote": "Bu özet kaynağın RSS akışından alınmıştır; ayrıntı için özgün bağlantıya git.",
+    "readOriginal": "Kaynağında oku",
+    "commentsSoon": "Bu haber için yorumlar yakında forum başlıklarıyla açılacak.",
+    "forumCta": "Foruma git",
+    "newsletterCta": "Bültene abone ol"
+  },
+  "Newsletter": {
+    "title": "Bülten",
+    "description": "Haftanın öne çıkan başlıkları ve topluluk özeti. Tek e-posta, istediğin zaman çık.",
+    "emailLabel": "E-posta adresin",
+    "subscribe": "Abone ol",
+    "sending": "Gönderiliyor…",
+    "checkEmail": "Onay bağlantısı gönderdik. Gelen kutunu (ve spam klasörünü) kontrol et.",
+    "error": "Abonelik başlatılamadı. Lütfen tekrar dene.",
+    "confirmTitle": "Bülten onayı",
+    "confirming": "Onaylanıyor…",
+    "confirmed": "Aboneliğin onaylandı. Hoş geldin!",
+    "confirmError": "Bağlantı geçersiz veya süresi dolmuş.",
+    "unsubscribed": "Bültenden çıktın. İstediğin zaman yeniden abone olabilirsin."
   }
 }

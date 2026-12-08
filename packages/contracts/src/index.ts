@@ -13,6 +13,7 @@ export * from "./forum";
 export * from "./notifications";
 export * from "./moderation";
 export * from "./chat";
+export * from "./news";
 
 export const ServiceNameSchema = z.enum(["api", "realtime", "worker"]);
 export type ServiceName = z.infer<typeof ServiceNameSchema>;

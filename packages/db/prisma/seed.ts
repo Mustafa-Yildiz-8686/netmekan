@@ -450,6 +450,30 @@ async function seedForum(): Promise<void> {
       });
     }
   }
+
+  const newsSources = [
+    {
+      name: "BBC Türkçe",
+      url: "https://feeds.bbci.co.uk/turkce/rss.xml",
+      siteUrl: "https://www.bbc.com/turkce",
+      category: "Dünya",
+      lang: "tr",
+    },
+    {
+      name: "Hacker News",
+      url: "https://hnrss.org/frontpage",
+      siteUrl: "https://news.ycombinator.com",
+      category: "Teknoloji",
+      lang: "en",
+    },
+  ];
+  for (const source of newsSources) {
+    const existing = await prisma.newsSource.findUnique({ where: { url: source.url } });
+    if (existing) continue;
+    await prisma.newsSource.create({
+      data: { id: randomUUID(), ...source },
+    });
+  }
 }
 
 async function seedBadges(): Promise<void> {

@@ -121,6 +121,45 @@ export class MailService {
     });
   }
 
+  async sendNewsletterConfirmation(
+    to: string,
+    locale: Locale,
+    token: string,
+    unsubscribeToken: string,
+  ): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}/newsletter/confirm?token=${encodeURIComponent(token)}`;
+    const unsubscribe = `${this.config.appUrl}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
+    await this.send({
+      to,
+      locale,
+      subject: email.newsletterConfirmSubject,
+      heading: email.newsletterConfirmHeading,
+      body: interpolate(email.newsletterConfirmBody, { unsubscribe }),
+      action: email.newsletterConfirmAction,
+      url,
+      ignore: unsubscribe,
+      footer: email.footer,
+    });
+  }
+
+  async sendNewsletterWelcome(to: string, locale: Locale, unsubscribeToken: string): Promise<void> {
+    const email = messages[locale].Emails;
+    const url = `${this.config.appUrl}/${locale}`;
+    const unsubscribe = `${this.config.appUrl}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
+    await this.send({
+      to,
+      locale,
+      subject: email.newsletterConfirmedSubject,
+      heading: email.newsletterWelcomeHeading,
+      body: interpolate(email.newsletterConfirmedBody, { unsubscribe }),
+      action: email.newsletterConfirmedAction,
+      url,
+      ignore: unsubscribe,
+      footer: email.footer,
+    });
+  }
+
   async sendPasswordChanged(to: string, username: string, locale: Locale): Promise<void> {
     const email = messages[locale].Emails;
     const url = `${this.config.appUrl}/${locale}/login`;

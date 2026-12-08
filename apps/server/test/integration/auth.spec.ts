@@ -33,6 +33,8 @@ describe("identity flow with real Postgres and Valkey", () => {
     sendAccountDeletionCancelled: vi.fn().mockResolvedValue(undefined),
     sendMfaChanged: vi.fn().mockResolvedValue(undefined),
     sendContactMessage: vi.fn().mockResolvedValue(undefined),
+    sendNewsletterConfirmation: vi.fn().mockResolvedValue(undefined),
+    sendNewsletterWelcome: vi.fn().mockResolvedValue(undefined),
   };
 
   beforeAll(async () => {
@@ -1427,5 +1429,45 @@ describe("identity flow with real Postgres and Valkey", () => {
       payload: { userId: veli.id },
     });
     expect(blocked.statusCode).toBe(403);
+  });
+
+  it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
+    const subscribe = await app.inject({
+      method: "POST",
+      url: "/api/v1/newsletter/subscribe",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "Bulten@Example.com",
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt: Date.now() - 5_000,
+      },
+    });
+    expect(subscribe.statusCode).toBe(200);
+    const confirmToken = mail.sendNewsletterConfirmation.mock.calls.at(-1)?.[2] as string;
+    expect(confirmToken).toBeTruthy();
+
+    const confirm = await app.inject({
+      method: "POST",
+      url: "/api/v1/newsletter/confirm",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token: confirmToken },
+    });
+    expect(confirm.statusCode).toBe(200);
+    const subscriber = await app
+      .get(PrismaService)
+      .newsletterSubscriber.findUnique({ where: { email: "bulten@example.com" } });
+    expect(subscriber?.confirmedAt).toBeInstanceOf(Date);
+
+    const unsubscribeToken = mail.sendNewsletterWelcome.mock.calls.at(-1)?.[2] as string;
+    const unsubscribe = await app.inject({
+      method: "GET",
+      url: `/api/v1/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`,
+    });
+    expect(unsubscribe.statusCode).toBe(200);
+    const after = await app
+      .get(PrismaService)
+      .newsletterSubscriber.findUnique({ where: { email: "bulten@example.com" } });
+    expect(after?.unsubscribedAt).toBeInstanceOf(Date);
   });
 });

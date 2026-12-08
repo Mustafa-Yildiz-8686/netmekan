@@ -810,6 +810,59 @@ model DailyMetric {
   @@map("daily_metrics")
 }
 
+model NewsSource {
+  id              String   @id
+  name            String
+  url             String   @unique
+  siteUrl         String?  @map("site_url")
+  category        String?
+  lang            String   @default("tr")
+  isActive        Boolean  @default(true) @map("is_active")
+  fetchIntervalMin Int     @default(15) @map("fetch_interval_min")
+  lastFetchedAt   DateTime? @map("last_fetched_at") @db.Timestamptz(6)
+  errorCount      Int      @default(0) @map("error_count")
+  lastError       String?  @map("last_error") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  items           NewsItem[]
+
+  @@map("news_sources")
+}
+
+model NewsletterSubscriber {
+  id             String    @id
+  email          String    @unique @db.Citext
+  locale         String    @default("tr")
+  tokenHash      String?   @unique @map("token_hash")
+  confirmedAt    DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  unsubscribedAt DateTime? @map("unsubscribed_at") @db.Timestamptz(6)
+  consentIpHash  String?   @map("consent_ip_hash")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([confirmedAt])
+  @@map("newsletter_subscribers")
+}
+
+model NewsItem {
+  id          String   @id
+  publicId    String   @unique @map("public_id")
+  sourceId    String   @map("source_id")
+  source      NewsSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  guidHash    String   @unique @map("guid_hash")
+  url         String
+  title       String
+  summary     String?  @db.Text
+  imageUrl    String?  @map("image_url")
+  author      String?
+  publishedAt DateTime @map("published_at") @db.Timestamptz(6)
+  lang        String   @default("tr")
+  category    String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([publishedAt])
+  @@index([sourceId, publishedAt])
+  @@map("news_items")
+}
+
 model Conversation {
   id              String           @id
   kind            ConversationKind

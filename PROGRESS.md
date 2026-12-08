@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 10: News, _next_
+**Current phase:** Phase 11: Sözlük, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -20,7 +20,7 @@
 | 7     | Hardening, SEO, analytics  | ✅ complete | [Lesson 07](docs/learning/phase-07-production-readiness.md)   | autonomous |
 | 8     | Deploy → PUBLIC LAUNCH     | 🟡 local    | [Lesson 08](docs/learning/phase-08-operating.md)              | autonomous |
 | 9     | Chat                       | ✅ complete | [Lesson 09](docs/learning/phase-09-chat.md)                   | autonomous |
-| 10    | News & newsletter          | ⏳          | —                                                             | —          |
+| 10    | News & newsletter          | ✅ complete | [Lesson 10](docs/learning/phase-10-news.md)                   | autonomous |
 | 11    | Sözlük + knowledge         | ⏳          | —                                                             | —          |
 | 12    | Polls & debate             | ⏳          | —                                                             | —          |
 | 13    | Games (single) + points    | ⏳          | —                                                             | —          |
@@ -907,6 +907,55 @@ refused. Manual API run created a DM, sent a message and showed the unread badge
 7. Open `/tr/chat/rooms`, join `Sohbet`, send a message.
 8. Paste `<script>alert(1)</script>`; it renders as text, not a script.
 9. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then `pnpm test:e2e`.
+
+## Phase 10 tasks
+
+- [x] News source/item schema; idempotent guid hash
+- [x] SSRF-safe HTTP client (private ranges, redirects, size/time caps)
+- [x] RSS 2.0 and Atom parsing in the worker, every 15 minutes
+- [x] `/news` list with cursor pagination, `/news/[publicId]` detail
+- [x] Admin news sources + manual fetch
+- [x] Seeded BBC Türkçe and Hacker News feeds; 36 items fetched in test
+- [x] Newsletter double opt-in, confirm/unsubscribe token flow
+- [x] Newsletter subscribe page and status pages
+- [x] Integration test for subscribe → confirm → unsubscribe
+- [ ] News comments, staff articles/CMS, campaign sending
+- [ ] Provider-backed email with SPF/DKIM/DMARC (owner/Phase 22)
+
+## Phase 10 report
+
+**What is built.** A worker-driven RSS/Atom aggregator with an SSRF-safe HTTP
+client, idempotent upserts, per-source error tracking, a public `/news` list and
+detail page, and admin source management. A double opt-in newsletter flow with
+hashed tokens, captcha/honeypot/timing/rate-limit checks, confirmation and
+unsubscribe pages, plus a confirmation integration test.
+
+**Verified.** `pnpm --filter @netmekan/server test:integration` passes 14 tests.
+Starting the worker fetched 36 items from the seeded BBC Türkçe and Hacker News
+feeds and stored them in `news_items`. The newsletter test confirms the address,
+checks `confirmed_at`, rotates the token, then unsubscribes and checks
+`unsubscribed_at`.
+
+**Deviations.** No news comments yet (planned with forum integration). Campaign
+sending needs an email provider and legal review; only transactional mail is
+sent locally. Images are loaded directly from publishers rather than proxied.
+
+**Lesson:** [Phase 10 — News feeds and newsletters](docs/learning/phase-10-news.md).
+**ADR:** [0014 — News aggregation and double opt-in newsletter](docs/adr/0014-news-and-newsletter.md).
+
+### Manual test checklist (owner, ~8 min)
+
+1. Open http://localhost:8080/tr/news after the worker has run; articles from
+   BBC Türkçe and Hacker News appear.
+2. Click an article; the summary, source and “Kaynağında oku” link are shown.
+3. Log in as admin, open `/tr/admin/news`, add a feed URL, press “Şimdi çek”.
+4. Open `/tr/newsletter`, subscribe with an address, and open Mailpit at
+   http://localhost:8026 to find the confirmation link.
+5. Click the link; the confirmation page reports success and a welcome email
+   arrives.
+6. Click the unsubscribe link in the welcome email; the page confirms.
+7. Confirm that `/tr/admin/newsletter/subscribers` no longer lists the address.
+8. Try `<script>` in a feed title via a test source; it is rendered as text.
 
 ## Owner feedback
 

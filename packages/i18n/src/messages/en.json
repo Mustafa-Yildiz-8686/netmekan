@@ -367,7 +367,15 @@
     "sessionsAction": "Manage sessions",
     "welcomeSubject": "Welcome to netmekan",
     "welcomeBody": "Hi {username}, your email address is verified. You can now join the community.",
-    "footer": "netmekan · the common place on the internet"
+    "footer": "netmekan · the common place on the internet",
+    "newsletterConfirmSubject": "Confirm your newsletter subscription · netmekan",
+    "newsletterConfirmHeading": "Confirm your newsletter subscription",
+    "newsletterConfirmBody": "Hi, click the link below to subscribe to the netmekan newsletter. The link is valid for 48 hours. To unsubscribe: {unsubscribe}",
+    "newsletterConfirmAction": "Confirm subscription",
+    "newsletterConfirmedSubject": "Your newsletter subscription is confirmed · netmekan",
+    "newsletterConfirmedBody": "Hi, you are subscribed to the netmekan newsletter. To unsubscribe: {unsubscribe}",
+    "newsletterWelcomeHeading": "Welcome to the newsletter",
+    "newsletterConfirmedAction": "Go to the site"
   },
   "Forum": {
     "indexTitle": "Forum",
@@ -527,7 +535,20 @@
     "legalTitle": "Legal requests",
     "noLegal": "No legal requests.",
     "markReview": "Mark in review",
-    "refuse": "Refuse"
+    "refuse": "Refuse",
+    "news": "News",
+    "newsTitle": "News sources",
+    "sourceName": "Source name",
+    "category": "Category",
+    "addSource": "Add source",
+    "fetchNow": "Fetch now",
+    "neverFetched": "Never fetched",
+    "errors": "errors",
+    "noSources": "No sources yet.",
+    "newsletter": "Newsletter",
+    "newsletterTitle": "Newsletter subscribers",
+    "newsletterDescription": "{count} confirmed subscribers.",
+    "newsletterEmpty": "No confirmed subscribers yet."
   },
   "Notifications": {
     "title": "Notifications",
@@ -730,5 +751,31 @@
     "login": "Sign in to chat.",
     "error": "Message could not be sent.",
     "roomsDescription": "Public rooms."
+  },
+  "News": {
+    "title": "News",
+    "description": "Current headlines from Türkiye and the world, with their source.",
+    "empty": "No news yet. This page fills once an admin adds an RSS source.",
+    "more": "Load more",
+    "notFound": "News item not found.",
+    "summaryNote": "This summary comes from the source RSS feed; follow the original link for details.",
+    "readOriginal": "Read at source",
+    "commentsSoon": "Comments for news items will open with forum threads soon.",
+    "forumCta": "Go to the forum",
+    "newsletterCta": "Subscribe to the newsletter"
+  },
+  "Newsletter": {
+    "title": "Newsletter",
+    "description": "The week's highlights and community summary. One email, unsubscribe anytime.",
+    "emailLabel": "Your email address",
+    "subscribe": "Subscribe",
+    "sending": "Sending…",
+    "checkEmail": "We sent a confirmation link. Check your inbox (and spam folder).",
+    "error": "Could not start the subscription. Please try again.",
+    "confirmTitle": "Newsletter confirmation",
+    "confirming": "Confirming…",
+    "confirmed": "Your subscription is confirmed. Welcome!",
+    "confirmError": "The link is invalid or expired.",
+    "unsubscribed": "You unsubscribed. You can re-subscribe anytime."
   }
 }
