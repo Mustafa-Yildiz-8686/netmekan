@@ -279,6 +279,13 @@ model User {
   sozlukEntries     SozlukEntry[]
   sozlukFavorites   SozlukFavorite[]
   sozlukFollows     SozlukTopicFollow[]
+  standalonePolls   StandalonePoll[]
+  standaloneVotes   StandalonePollVote[]
+  debatesProposed   Debate[]            @relation("DebateProposer")
+  debatesModerated  Debate[]            @relation("DebateModerator")
+  debatesPro        Debate[]            @relation("DebateProUser")
+  debatesCon        Debate[]            @relation("DebateConUser")
+  debateVotes       DebateVote[]
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1000,6 +1007,132 @@ model KnowledgeCache {
 
   @@index([expiresAt])
   @@map("knowledge_cache")
+}
+
+enum StandalonePollKind {
+  single
+  multiple
+  ranked
+}
+
+enum ResultsVisibility {
+  always
+  after_vote
+  after_close
+}
+
+model StandalonePoll {
+  id               String              @id
+  publicId         String              @unique @map("public_id")
+  question         String              @db.VarChar(200)
+  kind             StandalonePollKind  @default(single)
+  maxChoices       Int                 @default(1) @map("max_choices")
+  closesAt         DateTime?           @map("closes_at") @db.Timestamptz(6)
+  resultsVisibility ResultsVisibility @default(after_vote) @map("results_visibility")
+  allowChange      Boolean             @default(false) @map("allow_change")
+  minTrustLevel    Int                 @default(0) @map("min_trust_level")
+  isAnonymous      Boolean             @default(true) @map("is_anonymous")
+  createdById      String              @map("created_by_id")
+  createdBy        User                @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  options          StandalonePollOption[]
+  votes            StandalonePollVote[]
+
+  @@index([createdAt])
+  @@map("standalone_polls")
+}
+
+model StandalonePollOption {
+  id        String         @id
+  pollId    String         @map("poll_id")
+  poll      StandalonePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  label     String         @db.VarChar(120)
+  position  Int            @default(0)
+  votes     StandalonePollVote[]
+
+  @@index([pollId, position])
+  @@map("standalone_poll_options")
+}
+
+model StandalonePollVote {
+  id        String         @id
+  pollId    String         @map("poll_id")
+  poll      StandalonePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  String         @map("option_id")
+  option    StandalonePollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId    String         @map("user_id")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rank      Int            @default(1)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([pollId, userId, optionId])
+  @@index([pollId, optionId])
+  @@index([pollId, userId])
+  @@map("standalone_poll_votes")
+}
+
+enum DebateStatus {
+  scheduled
+  live
+  voting
+  finished
+}
+
+model Debate {
+  id            String        @id
+  publicId      String        @unique @map("public_id")
+  motion        String        @db.VarChar(240)
+  format        String        @default("oxford")
+  topic         String?
+  proUserId     String        @map("pro_user_id")
+  conUserId     String        @map("con_user_id")
+  proUser       User          @relation("DebateProUser", fields: [proUserId], references: [id], onDelete: Restrict)
+  conUser       User          @relation("DebateConUser", fields: [conUserId], references: [id], onDelete: Restrict)
+  createdById   String        @map("created_by_id")
+  createdBy     User          @relation("DebateProposer", fields: [createdById], references: [id], onDelete: Cascade)
+  moderatorId   String?       @map("moderator_id")
+  moderator     User?         @relation("DebateModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+  status        DebateStatus  @default(scheduled)
+  startsAt      DateTime      @map("starts_at") @db.Timestamptz(6)
+  currentRound  Int           @default(0) @map("current_round")
+  roundSeconds  Int           @default(300) @map("round_seconds")
+  roundDeadline DateTime?     @map("round_deadline") @db.Timestamptz(6)
+  closedAt      DateTime?     @map("closed_at") @db.Timestamptz(6)
+  winnerSide    String?       @map("winner_side")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  rounds        DebateRound[]
+  votes         DebateVote[]
+
+  @@index([status, startsAt])
+  @@map("debates")
+}
+
+model DebateRound {
+  id        String   @id
+  debateId  String   @map("debate_id")
+  debate    Debate   @relation(fields: [debateId], references: [id], onDelete: Cascade)
+  side      String
+  roundNo   Int      @map("round_no")
+  bodyMd    String   @map("body_md") @db.Text
+  bodyHtml  String   @map("body_html") @db.Text
+  plainText String   @map("plain_text") @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([debateId, side, roundNo])
+  @@map("debate_rounds")
+}
+
+model DebateVote {
+  debateId   String   @map("debate_id")
+  debate     Debate   @relation(fields: [debateId], references: [id], onDelete: Cascade)
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phase      String
+  choice     String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([debateId, userId, phase])
+  @@map("debate_votes")
 }
 
 model Notification {

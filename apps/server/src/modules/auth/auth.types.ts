@@ -8,6 +8,7 @@ export interface AuthUser {
   roleKey: string;
   locale: "tr" | "en";
   trustLevel: number;
+  createdAt: Date;
   status: string;
   mustChangePassword: boolean;
 }

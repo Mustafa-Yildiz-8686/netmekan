@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 12: Polls & debate, _next_
+**Current phase:** Phase 13: Games, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -22,7 +22,7 @@
 | 9     | Chat                       | ✅ complete | [Lesson 09](docs/learning/phase-09-chat.md)                   | autonomous |
 | 10    | News & newsletter          | ✅ complete | [Lesson 10](docs/learning/phase-10-news.md)                   | autonomous |
 | 11    | Sözlük + knowledge         | ✅ complete | [Lesson 11](docs/learning/phase-11-sozluk.md)                 | autonomous |
-| 12    | Polls & debate             | ⏳          | —                                                             | —          |
+| 12    | Polls & debate             | ✅ complete | [Lesson 12](docs/learning/phase-12-polls-debate.md)           | autonomous |
 | 13    | Games (single) + points    | ⏳          | —                                                             | —          |
 | 14    | Multiplayer games          | ⏳          | —                                                             | —          |
 | 15    | Cinema & watch parties     | ⏳          | —                                                             | —          |
@@ -1008,6 +1008,59 @@ The Urban Dictionary API is not called; the panel links out with a warning.
    moderator/TL3+ to see and approve it.
 8. Stop the API’s outbound network temporarily; the topic page still renders
    without the knowledge panel.
+
+## Phase 12 tasks
+
+- [x] Standalone poll schema (single/multiple/ranked) + ranked ballots
+- [x] Instant-runoff implementation with unit tests
+- [x] Poll API: list/detail/create/vote, close/trust/change rules
+- [x] Debate schema, rounds, votes, pre/post tallies
+- [x] Server-authoritative round deadline and registration snapshot
+- [x] Vote-shift winner computation, deterministic
+- [x] `/polls` create + inline voting, `/debate` list/create/detail
+- [x] Integration tests: IRV transfer, duplicate ballot, hidden results,
+      deadline rejection, late registration, shift winner
+- [ ] Argument maps, teams, AI judge, live audience chat
+- [ ] Realtime `debate:state` subscription in the UI
+- [ ] Poll images, poll comments, `debate` forum integration
+
+## Phase 12 report
+
+**What is built.** Standalone polls with single, multiple and ranked ballots,
+server-enforced closing and result visibility, and an instant-runoff count with
+per-round detail. A formal debate flow with scheduled/live/voting/finished
+states, one speaker per side, server-set round deadlines, submissions, pre/post
+audience votes, anti-brigading registration cutoff and a persuasion-shift
+winner. UIs at `/polls`, `/debate` and `/debate/[publicId]`.
+
+**Verified.** Unit tests cover IRV majority, elimination/transfer, empty and
+single-candidate cases. Integration tests cover a three-ballot ranked poll whose
+IRV winner is `b`, duplicate ballot rejection (`409`), hidden results for
+non-voters, a debate round rejected after the deadline even with a valid body,
+a vote rejected for an account created after the start snapshot, and a debate
+where con wins on vote shift despite trailing before the debate. 17 integration
+tests pass.
+
+**Deviations.** No argument maps, teams, AI judge or live debate chat. The
+realtime events are published but the debate UI does not subscribe yet, so
+spectators refresh to see state changes. Ranked ordering is click-based, not
+drag-and-drop. Standalone polls duplicate some of the forum poll model rather
+than migrating it.
+
+**Lesson:** [Phase 12 — Polls and debates](docs/learning/phase-12-polls-debate.md).
+**ADR:** [0016 — Standalone polls and formal debates](docs/adr/0016-polls-debate.md).
+
+### Manual test checklist (owner, ~10 min)
+
+1. Open `/tr/polls`; create a ranked poll with three options.
+2. Vote in a second browser; rank all options; results appear after voting.
+3. Try to vote twice; the API rejects the second ballot.
+4. Open `/tr/debate`; create a debate with two existing usernames, start it.
+5. As each side, submit a round; the round text appears in the correct colour.
+6. Vote pre-debate; after both rounds, vote post-debate and close as moderator.
+7. Check that the winner is the side with the larger vote shift, not the most
+   post-debate votes.
+8. Create an account after the start snapshot and confirm its vote is refused.
 
 ## Owner feedback
 

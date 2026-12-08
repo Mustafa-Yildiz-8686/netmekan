@@ -259,6 +259,7 @@ export class SessionService {
       roleKey: user.role.key,
       locale: user.locale === "en" ? "en" : "tr",
       trustLevel: user.trustLevel,
+      createdAt: user.createdAt,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
     };

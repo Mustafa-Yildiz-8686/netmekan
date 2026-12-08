@@ -17,6 +17,7 @@ import { ModerationModule } from "./modules/moderation/moderation.module.js";
 import { NewsModule } from "./modules/news/news.module.js";
 import { NewsletterModule } from "./modules/news/newsletter.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
+import { PollsModule } from "./modules/polls/polls.module.js";
 import { ProfilesModule } from "./modules/profiles/profiles.module.js";
 import { SozlukModule } from "./modules/sozluk/sozluk.module.js";
 import { ReputationModule } from "./modules/reputation/reputation.module.js";
@@ -44,6 +45,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     NewsModule,
     NewsletterModule,
     SozlukModule,
+    PollsModule,
   ],
 })
 export class AppModule {}

@@ -1555,6 +1555,288 @@ describe("identity flow with real Postgres and Valkey", () => {
     });
   });
 
+  it("runs ranked polls with instant runoff and enforces ballot rules", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "poll pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "poll pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const author = await createUser("poll-author@example.com", "pollauthor");
+    const one = await createUser("poll-one@example.com", "pollone");
+    const two = await createUser("poll-two@example.com", "polltwo");
+    const three = await createUser("poll-three@example.com", "pollthree");
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/polls",
+      headers: author.headers,
+      payload: {
+        question: "Hangi seçenek en iyi?",
+        kind: "ranked",
+        options: ["a", "b", "c"],
+        maxChoices: 1,
+        resultsVisibility: "after_vote",
+        allowChange: false,
+        minTrustLevel: 0,
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    const poll = created.json() as {
+      publicId: string;
+      options: Array<{ id: string; label: string }>;
+    };
+    const [a, b, c] = poll.options.map((option) => option.id) as [string, string, string];
+
+    async function vote(user: { headers: Record<string, string> }, order: string[]) {
+      return app.inject({
+        method: "POST",
+        url: `/api/v1/polls/${poll.publicId}/votes`,
+        headers: user.headers,
+        payload: { optionIds: order },
+      });
+    }
+
+    expect((await vote(one, [b!, a!, c!])).statusCode).toBe(200);
+    expect((await vote(two, [c!, b!, a!])).statusCode).toBe(200);
+    const third = await vote(three, [b!, c!, a!]);
+    expect(third.statusCode).toBe(200);
+    const thirdBody = third.json() as { irv: { winner: string }; totalVotes: number };
+    expect(thirdBody.totalVotes).toBe(3);
+    expect(thirdBody.irv.winner).toBe(b);
+
+    const duplicate = await vote(one, [a!, b!, c!]);
+    expect(duplicate.statusCode).toBe(409);
+
+    const anonymous = await app.inject({
+      method: "GET",
+      url: `/api/v1/polls/${poll.publicId}`,
+    });
+    expect(anonymous.json()).toMatchObject({ resultsVisible: false, totalVotes: 0 });
+
+    const rankedWithoutAll = await vote(author, [a!]);
+    expect(rankedWithoutAll.statusCode).toBe(400);
+  });
+
+  it("enforces debate deadlines, registration cutoff and vote-shift winner", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "debate pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "debate pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        username,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const moderator = await createUser("debate-mod@example.com", "debatemod");
+    const pro = await createUser("debate-pro@example.com", "debatepro");
+    const con = await createUser("debate-con@example.com", "debatecon");
+    const voter = await createUser("debate-voter@example.com", "debatevoter");
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/debates",
+      headers: moderator.headers,
+      payload: {
+        motion: "Bu meclis açık kaynak yazılımın her zaman daha güvenli olduğuna inanır",
+        proUsername: pro.username,
+        conUsername: con.username,
+        startsAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+        format: "oxford",
+        roundSeconds: 300,
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    const debate = created.json() as { publicId: string };
+
+    const started = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/start`,
+      headers: moderator.headers,
+      payload: {},
+    });
+    expect(started.statusCode).toBe(200);
+
+    const round = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/rounds`,
+      headers: pro.headers,
+      payload: {
+        bodyMd:
+          "Açık kaynak kodun görünür olması, hataların daha hızlı bulunmasını sağlar ve kapalı kaynak kutulara göre denetlenebilirlik sunar.",
+      },
+    });
+    expect(round.statusCode).toBe(200);
+
+    // Server clock wins: a past deadline rejects even a well-formed submission.
+    await app.get(PrismaService).debate.update({
+      where: { publicId: debate.publicId },
+      data: { roundDeadline: new Date(Date.now() - 1_000) },
+    });
+    const late = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/rounds`,
+      headers: con.headers,
+      payload: {
+        bodyMd:
+          "Görünürlük güvenlik değildir; bakımsız açık kaynak projeler uzun süre yamalanmadan kalabilir ve bu daha büyük bir risk üretir.",
+      },
+    });
+    expect(late.statusCode).toBe(400);
+
+    await app.get(PrismaService).debate.update({
+      where: { publicId: debate.publicId },
+      data: { roundDeadline: new Date(Date.now() + 300_000) },
+    });
+    const onTime = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/rounds`,
+      headers: con.headers,
+      payload: {
+        bodyMd:
+          "Görünürlük güvenlik değildir; bakımsız açık kaynak projeler uzun süre yamalanmadan kalabilir ve bu daha büyük bir risk üretir.",
+      },
+    });
+    expect(onTime.statusCode).toBe(200);
+
+    const lateUser = await createUser("debate-late@example.com", "debatelate");
+    await app.get(PrismaService).debate.update({
+      where: { publicId: debate.publicId },
+      data: { startsAt: new Date(Date.now() - 60_000), status: "voting" },
+    });
+    const lateVote = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/votes`,
+      headers: lateUser.headers,
+      payload: { phase: "post", choice: "pro" },
+    });
+    expect(lateVote.statusCode).toBe(403);
+
+    // Pre: 2 pro, 1 con. Post: 1 pro, 3 con → con wins the persuasion shift.
+    const record = await app.get(PrismaService).debate.findUniqueOrThrow({
+      where: { publicId: debate.publicId },
+    });
+    await app.get(PrismaService).debate.update({
+      where: { id: record.id },
+      data: { startsAt: new Date(Date.now() + 60_000) },
+    });
+    for (const [user, choice] of [
+      [moderator, "pro"],
+      [voter, "pro"],
+      [pro, "con"],
+    ] as const) {
+      await app.get(PrismaService).debateVote.create({
+        data: { debateId: record.id, userId: user.id, phase: "pre", choice },
+      });
+    }
+    for (const [user, choice] of [
+      [moderator, "con"],
+      [voter, "con"],
+      [pro, "pro"],
+      [con, "con"],
+    ] as const) {
+      await app.get(PrismaService).debateVote.create({
+        data: { debateId: record.id, userId: user.id, phase: "post", choice },
+      });
+    }
+    const closed = await app.inject({
+      method: "POST",
+      url: `/api/v1/debates/${debate.publicId}/close`,
+      headers: moderator.headers,
+      payload: {},
+    });
+    expect(closed.statusCode).toBe(200);
+    expect((closed.json() as { debate: { winnerSide: string | null } }).debate.winnerSide).toBe(
+      "con",
+    );
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",
