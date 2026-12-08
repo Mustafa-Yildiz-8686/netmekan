@@ -3,8 +3,30 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 21: Dating (legal gate), _next_
-**Last updated:** 2026-12-02
+**Current phase:** Wrap-up and owner review
+**Last updated:** 2026-12-08
+
+## Wrap-up — what is running now
+
+The local production-like stack at http://localhost:8080 was rebuilt on
+2026-12-08 with every module below and re-seeded. `migrate deploy` applied all
+migrations, the worker fetched 36 news items, and `/tr`, forum, chat, news,
+sözlük, polls, debate, games, cinema, market, learn, events and groups returned 200. Docker images: `netmekan-server:local`, `netmekan-server-migrate:local`,
+`netmekan-web:local`.
+
+**Verified at wrap-up:** `pnpm lint`, `pnpm typecheck`, `pnpm test` and
+`pnpm build` pass; 24 server integration tests pass; the local stack is healthy.
+
+**Owner decisions still blocking public launch:** domain/DNS/VPS/TLS, real email
+provider + SPF/DKIM/DMARC, production Turnstile keys, legal review of the
+drafted pages ⚖️, admin 2FA enforcement, off-site backups and monitoring, and
+the dating module (disabled `dating` flag). FakePay/Stripe/iyzico remain test
+mode; real payments are not enabled.
+
+**Known slice-level gaps:** cinema player drift sync, AI forum triggers,
+multiplayer chess/clocks/ratings, marketplace saved-search alerts and refunds,
+event recurrence/reminders, group boards, automated cross-theme contrast, and
+multi-host scaling. Each is listed in its phase report and ADR.
 
 ## Phase status
 
@@ -31,8 +53,8 @@
 | 18    | Learning & student hub     | ✅ slice    | [Lesson 15](docs/learning/phase-15-learning.md)               | autonomous |
 | 19    | Events & groups            | ✅ slice    | [Lesson 16](docs/learning/phase-16-events-groups.md)          | autonomous |
 | 20    | PWA push + Portal theme    | ✅ slice    | [Lesson 20](docs/learning/phase-20-pwa-push-theme.md)         | autonomous |
-| 21    | Dating (legal gate)        | ⏳          | —                                                             | —          |
-| 22    | Scale & advanced ops       | ⏳          | —                                                             | —          |
+| 21    | Dating (legal gate)        | ⛔ blocked  | [ADR 0025](docs/adr/0025-scale-and-dating-deferral.md)        | —          |
+| 22    | Scale & advanced ops       | ✅ docs/ops | [Lesson 22](docs/learning/phase-22-scale.md)                  | autonomous |
 
 ## Phase 0 tasks
 
@@ -1423,6 +1445,36 @@ any commercial interface.
 5. Open the theme switcher; choose “Portal (klasik)”.
 6. Reload; the theme persists. Switch to dark; contrast remains readable.
 7. Switch back to Modern; nothing else changes.
+
+## Phase 21 — dating (blocked ⚖️)
+
+No dating code was written. The module needs an explicit owner decision on 18+
+verification, special-category data, retention, blocking/reporting and
+moderation staffing. The `dating` feature flag exists and is disabled. See
+[ADR 0025](docs/adr/0025-scale-and-dating-deferral.md).
+
+## Phase 22 tasks (scale/ops)
+
+- [x] Dependency-free load probe (`infra/scripts/load-test.mjs`)
+- [x] Baseline: 10 readers × 5 s → 9,420 req, 0 errors, p95 10 ms
+- [x] Scaling runbook (stateless vs stateful, PgBouncer, queues, alerts)
+- [x] Graceful shutdown in the API
+- [x] Dating feature flag disabled
+- [ ] PgBouncer, multi-host deployment, autoscaling
+- [ ] Central logs/metrics/alerts, queue every background job
+
+## Phase 22 report
+
+**What is built.** A load probe with latency percentiles, a scaling runbook,
+graceful shutdown and a disabled dating flag. The baseline measurement is
+recorded in ADR 0025.
+
+**Deviations.** No multi-host deployment, autoscaling, PgBouncer, central
+observability stack or queue for every job. These need infrastructure and owner
+budget, not more schema.
+
+**Lesson:** [Scale and operations](docs/learning/phase-22-scale.md).
+**ADR:** [0025 — Scale posture and dating deferral](docs/adr/0025-scale-and-dating-deferral.md).
 
 ## Owner feedback
 

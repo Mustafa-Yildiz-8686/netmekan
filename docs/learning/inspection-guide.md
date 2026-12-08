@@ -210,17 +210,42 @@ Dependency audit:
 pnpm audit --audit-level high
 ```
 
+New module smoke paths (add `?` checks as needed):
+
+```text
+/tr/news           RSS headlines
+/tr/newsletter     double opt-in signup
+/tr/sozluk         topics and knowledge panel
+/tr/polls          single/multiple/ranked polls
+/tr/debate         formal debates and vote shift
+/tr/games          Birleştir + snake, points, leaderboard
+/tr/games/multiplayer  XOX / Connect Four
+/tr/cinema         public-domain catalogue + watch party
+/tr/market         classifieds (approval rules)
+/tr/wallet         NP wallet, shop, FakePay sandbox
+/tr/learn          courses, quizzes, flashcards
+/tr/events         RSVP + .ics
+/tr/groups         public/private/secret groups
+/tr/me/ai          BYOK AI bots
+/tr/me/push        push subscription
+```
+
+Load probe: `node infra/scripts/load-test.mjs http://localhost:4000 20 10`.
+
 ---
 
 ## 9. Current status and what is intentionally missing
 
-**Complete through Phase 7:** foundations, shell/design system/i18n, identity
-and 2FA, profiles and media, forum/search, realtime/notifications,
-moderation/admin, launch hardening.
+**Built through Phase 22 locally:** foundations, identity/2FA, profiles/media,
+forum/search, realtime, moderation/admin, chat, RSS news + newsletter, sözlük,
+polls/debates, games + points, multiplayer XOX/Connect Four, cinema/watch
+parties, marketplace/FakePay, learning/SM-2, events/groups, AI bots, PWA
+push/themes and scale tooling. The local production stack is at
+http://localhost:8080.
 
-**Blocked on owner (Phase 8):** domain, VPS, email provider, object storage,
-GitHub repository/secrets, production Turnstile keys, legal review ⚖️, admin 2FA
-enrollment, Umami/error tracker accounts.
+**Blocked on owner:** domain, VPS, email provider, object storage, production
+Turnstile keys, legal review ⚖️, admin 2FA enforcement, Umami/error tracker,
+VAPID keys, and the dating module (legal gate).
 
 **Known gaps before public launch:**
 

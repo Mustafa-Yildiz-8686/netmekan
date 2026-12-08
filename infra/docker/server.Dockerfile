@@ -17,6 +17,7 @@ ENV HUSKY=0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/package.json
 COPY packages/config/package.json packages/config/package.json
+COPY packages/games/package.json packages/games/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/db/prisma.config.ts packages/db/prisma.config.ts
@@ -30,6 +31,7 @@ FROM deps AS build
 COPY . .
 RUN pnpm --filter @netmekan/contracts build \
   && pnpm --filter @netmekan/i18n build \
+  && pnpm --filter @netmekan/games build \
   && pnpm --filter @netmekan/markdown build \
   && pnpm --filter @netmekan/db build \
   && pnpm --filter @netmekan/server build \

@@ -16,6 +16,7 @@ ENV HUSKY=0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/config/package.json packages/config/package.json
+COPY packages/games/package.json packages/games/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/i18n/package.json packages/i18n/package.json
 COPY packages/markdown/package.json packages/markdown/package.json
@@ -28,6 +29,7 @@ ENV API_INTERNAL_URL=http://api:4000
 ENV NEXT_PUBLIC_REALTIME_URL=http://localhost:8080
 RUN pnpm --filter @netmekan/contracts build \
   && pnpm --filter @netmekan/i18n build \
+  && pnpm --filter @netmekan/games build \
   && pnpm --filter @netmekan/web build
 
 FROM base AS runtime

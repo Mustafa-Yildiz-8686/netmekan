@@ -20,6 +20,7 @@ const flags = [
   { key: "news", enabled: true },
   { key: "sozluk", enabled: true },
   { key: "games", enabled: true },
+  { key: "dating", enabled: false },
 ] as const;
 
 const settings = [

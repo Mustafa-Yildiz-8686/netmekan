@@ -2,7 +2,7 @@
 
 > **net + mekan** ("the place on the net"). An experimental, all-in-one community website: forums, sözlük, chat, news, debates, games, cinema and watch parties, marketplace, learning hub, events, AI bots and more. Its spirit is the 2000s–2010s forum era, rebuilt with modern technology, security and operations.
 
-**Status: Phase 7 (launch hardening) complete; Phase 8 (deploy) is blocked on owner-only infrastructure and decisions.** The repository contains a running monorepo: Next.js web with Turkish/English routes, auth, profiles, media, forum, realtime, notifications, moderation and an admin panel; NestJS API/realtime/worker; PostgreSQL, Valkey, Mailpit and SeaweedFS. The full product plan remains in [`docs/plan/`](docs/plan/); the live state, phase reports and manual test checklists are in [`PROGRESS.md`](PROGRESS.md).
+**Status: Phases 0–20 built locally; public launch is intentionally deferred until the owner completes infrastructure, legal and moderation decisions.** The repository contains a running monorepo: Next.js web with Turkish/English routes; identity/2FA, profiles/media, forum/search, realtime/notifications, moderation/admin, chat, RSS news + double opt-in newsletter, sözlük with knowledge panel, polls/debates, single- and multiplayer games with a points ledger, cinema/watch parties, events/groups, marketplace + FakePay sandbox, learning hub/SM-2 flashcards, AI bots, PWA push and two themes. Dating is blocked on a legal decision ⚖️. See [`PROGRESS.md`](PROGRESS.md) for the per-phase reports and manual checklists.
 
 ## The two goals (in priority order)
 
@@ -77,16 +77,19 @@ netmekan/
 │   ├── config/       shared TypeScript, ESLint, Prettier config
 │   ├── contracts/    Zod schemas shared by web and server
 │   ├── db/           Prisma 7 schema, migrations, generated client, seed
+│   ├── games/        deterministic game engines + replay verification
 │   ├── i18n/         Turkish/English messages and locale helpers
 │   ├── markdown/     CommonMark + GFM rendering, mentions, sanitiser
 │   └── ui/           design-system components and tokens
 ├── infra/
-│   ├── compose/      compose.dev.yml (Postgres, Valkey, Mailpit, SeaweedFS)
-│   └── scripts/      backup.sh, restore-drill.sh
+│   ├── compose/      compose.dev.yml, compose.prod.yml
+│   ├── caddy/        one-origin reverse proxy
+│   ├── docker/       server and web images
+│   └── scripts/      prod-up/down, backup, restore drill, load probe
 ├── docs/
 │   ├── plan/         the 23-phase plan and feature specs
-│   ├── adr/          architecture decision records (0001–0011)
-│   ├── learning/     lessons 00–07, glossary and inspection guide
+│   ├── adr/          architecture decision records (0001–0025)
+│   ├── learning/     lessons for every phase, glossary and inspection guide
 │   ├── security/     ASVS L2 checklist
 │   └── runbooks/     backup/restore procedures
 └── .github/workflows/ci.yml
@@ -97,17 +100,17 @@ netmekan/
 If you are reviewing the project rather than continuing the build, use this
 order:
 
-| Order | File                                                                                                         | Why read it                                                                                |
-| ----- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 1     | [PROGRESS.md](PROGRESS.md)                                                                                   | Live phase status, reports, manual test checklists, known gaps                             |
-| 2     | [Inspection guide](docs/learning/inspection-guide.md)                                                        | A 30-minute, 1-hour and half-day route through the project                                 |
-| 3     | [docs/learning/README.md](docs/learning/README.md)                                                           | How the lessons are organised and how to use them                                          |
-| 4     | [Phase 0](docs/learning/phase-00-foundations.md) … [Phase 7](docs/learning/phase-07-production-readiness.md) | One lesson per phase: concepts, diagrams, experiments, PM corner                           |
-| 5     | [docs/adr/](docs/adr/)                                                                                       | Why each significant choice was made (start at 0001, or read the ADR linked from a lesson) |
-| 6     | [docs/plan/01-decisions.md](docs/plan/01-decisions.md)                                                       | Owner decisions and architecture decisions that should not be re-litigated                 |
-| 7     | [docs/plan/04-data-model.md](docs/plan/04-data-model.md)                                                     | Actual tables and fields built so far                                                      |
-| 8     | [docs/security/asvs-l2-checklist.md](docs/security/asvs-l2-checklist.md)                                     | Security status and launch gaps                                                            |
-| 9     | [docs/runbooks/backup-restore.md](docs/runbooks/backup-restore.md)                                           | How backups and restore drills work                                                        |
+| Order | File                                                                                        | Why read it                                                                                |
+| ----- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1     | [PROGRESS.md](PROGRESS.md)                                                                  | Live phase status, reports, manual test checklists, known gaps                             |
+| 2     | [Inspection guide](docs/learning/inspection-guide.md)                                       | A 30-minute, 1-hour and half-day route through the project                                 |
+| 3     | [docs/learning/README.md](docs/learning/README.md)                                          | How the lessons are organised and how to use them                                          |
+| 4     | [Phase 0](docs/learning/phase-00-foundations.md) … [Scale](docs/learning/phase-22-scale.md) | One lesson per phase: concepts, diagrams, experiments, PM corner                           |
+| 5     | [docs/adr/](docs/adr/)                                                                      | Why each significant choice was made (start at 0001, or read the ADR linked from a lesson) |
+| 6     | [docs/plan/01-decisions.md](docs/plan/01-decisions.md)                                      | Owner decisions and architecture decisions that should not be re-litigated                 |
+| 7     | [docs/plan/04-data-model.md](docs/plan/04-data-model.md)                                    | Actual tables and fields built so far                                                      |
+| 8     | [docs/security/asvs-l2-checklist.md](docs/security/asvs-l2-checklist.md)                    | Security status and launch gaps                                                            |
+| 9     | [docs/runbooks/backup-restore.md](docs/runbooks/backup-restore.md)                          | How backups and restore drills work                                                        |
 
 ## Local production-like stack (Docker + Caddy + Portainer)
 

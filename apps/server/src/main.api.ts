@@ -69,6 +69,7 @@ async function bootstrap(): Promise<void> {
     reply.header("cross-origin-opener-policy", "same-origin");
   });
 
+  app.enableShutdownHooks();
   await app.listen({ port: config.apiPort, host: "0.0.0.0" });
   logger.log(`API listening on http://localhost:${config.apiPort}`);
 }
