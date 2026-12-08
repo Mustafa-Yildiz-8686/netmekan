@@ -1332,4 +1332,100 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect(flags.statusCode).toBe(200);
     expect((flags.json() as { flags: unknown[] }).flags.length).toBeGreaterThan(0);
   });
+
+  it("creates DMs, enforces blocks and shows unread messages", async () => {
+    const startedAt = Date.now() - 5_000;
+    async function createUser(email: string, username: string) {
+      const register = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/register",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: {
+          email,
+          username,
+          password: "chat pass 12345",
+          birthDate: "1990-01-01",
+          acceptTerms: true,
+          acknowledgePrivacy: true,
+          newsletter: false,
+          locale: "tr",
+          turnstileToken: "dev-bypass",
+          startedAt,
+        },
+      });
+      expect(register.statusCode).toBe(200);
+      const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+      await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/email/verify",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { token },
+      });
+      const login = await app.inject({
+        method: "POST",
+        url: "/api/v1/auth/login",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        payload: { identifier: username, password: "chat pass 12345", rememberMe: false },
+      });
+      const body = login.json() as { user: { id: string }; csrfToken: string };
+      const cookies = (
+        Array.isArray(login.headers["set-cookie"])
+          ? login.headers["set-cookie"]
+          : [login.headers["set-cookie"] ?? ""]
+      ) as string[];
+      return {
+        id: body.user.id,
+        headers: {
+          cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+          origin: ORIGIN,
+          "x-csrf-token": body.csrfToken,
+          "content-type": "application/json",
+        },
+      };
+    }
+
+    const ali = await createUser("chat-ali@example.com", "chatali");
+    const veli = await createUser("chat-veli@example.com", "chatveli");
+
+    const dm = await app.inject({
+      method: "POST",
+      url: "/api/v1/chat/dm",
+      headers: ali.headers,
+      payload: { userId: veli.id },
+    });
+    expect(dm.statusCode).toBe(200);
+    const conversationId = (dm.json() as { id: string }).id;
+
+    const message = await app.inject({
+      method: "POST",
+      url: `/api/v1/chat/conversations/${conversationId}/messages`,
+      headers: ali.headers,
+      payload: { bodyMd: "Merhaba **veli**", clientMsgId: "client-chat-1" },
+    });
+    expect(message.statusCode).toBe(200);
+    expect((message.json() as { bodyHtml: string }).bodyHtml).toContain("<strong>veli</strong>");
+
+    const list = await app.inject({
+      method: "GET",
+      url: "/api/v1/chat/conversations",
+      headers: { cookie: veli.headers.cookie },
+    });
+    expect(list.json()).toMatchObject({
+      items: [{ id: conversationId, unreadCount: 1, lastMessage: "Merhaba veli" }],
+    });
+
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/users/${ali.id}/block`,
+      headers: veli.headers,
+      payload: {},
+    });
+    const blocked = await app.inject({
+      method: "POST",
+      url: "/api/v1/chat/dm",
+      headers: ali.headers,
+      payload: { userId: veli.id },
+    });
+    expect(blocked.statusCode).toBe(403);
+  });
 });

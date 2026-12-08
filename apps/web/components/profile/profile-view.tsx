@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@netmekan/ui";
 import type { PublicProfile } from "@netmekan/contracts";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { apiDelete, apiGet, apiPost, type ApiFailure } from "@/lib/auth-client";
 
 function initials(name: string): string {
@@ -25,7 +25,9 @@ export function ProfileView({
   initial?: PublicProfile | null;
 }) {
   const t = useTranslations("Profile");
+  const tChat = useTranslations("Chat");
   const locale = useLocale();
+  const router = useRouter();
   const [profile, setProfile] = useState<PublicProfile | null>(initial ?? null);
   const [error, setError] = useState<ApiFailure | null>(null);
   const [pending, setPending] = useState(false);
@@ -58,6 +60,18 @@ export function ProfileView({
       return;
     }
     await load();
+  }
+
+  async function openDm() {
+    if (!profile) return;
+    setPending(true);
+    const result = await apiPost<{ id: string }>("/chat/dm", { userId: profile.id }, true);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    router.push(`/chat?c=${result.data.id}`);
   }
 
   const dateFormatter = new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-US", {
@@ -133,6 +147,11 @@ export function ProfileView({
               >
                 {profile.viewer.isFollowing ? t("unfollow") : t("follow")}
               </Button>
+              {profile.viewer.canDm ? (
+                <Button variant="secondary" disabled={pending} onClick={openDm}>
+                  {tChat("newDm")}
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 disabled={pending}

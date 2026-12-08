@@ -710,5 +710,25 @@
     "emptyTitle": "Henüz bir şey yok",
     "emptyBody": "İlk içeriği sen oluştur.",
     "emptyAction": "Başla"
+  },
+  "Chat": {
+    "title": "Sohbet",
+    "description": "Birebir mesajlar, grup sohbetleri ve halka açık odalar.",
+    "conversations": "Konuşmalar",
+    "rooms": "Odalar",
+    "newDm": "Yeni mesaj",
+    "noConversations": "Henüz konuşman yok.",
+    "messagePlaceholder": "Mesajını yaz…",
+    "send": "Gönder",
+    "empty": "İlk mesajı sen yaz.",
+    "typing": "yazıyor…",
+    "join": "Odaya katıl",
+    "joined": "Katıldın",
+    "room": "Oda",
+    "dm": "Birebir",
+    "group": "Grup",
+    "login": "Mesajlaşmak için giriş yap.",
+    "error": "Mesaj gönderilemedi.",
+    "roomsDescription": "Herkese açık odalar."
   }
 }

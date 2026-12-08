@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 9: Chat, _next_
+**Current phase:** Phase 10: News, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -19,7 +19,7 @@
 | 6     | Moderation + admin         | ✅ complete | [Lesson 06](docs/learning/phase-06-moderation-admin.md)       | autonomous |
 | 7     | Hardening, SEO, analytics  | ✅ complete | [Lesson 07](docs/learning/phase-07-production-readiness.md)   | autonomous |
 | 8     | Deploy → PUBLIC LAUNCH     | 🟡 local    | [Lesson 08](docs/learning/phase-08-operating.md)              | autonomous |
-| 9     | Chat                       | ⏳          | —                                                             | —          |
+| 9     | Chat                       | ✅ complete | [Lesson 09](docs/learning/phase-09-chat.md)                   | autonomous |
 | 10    | News & newsletter          | ⏳          | —                                                             | —          |
 | 11    | Sözlük + knowledge         | ⏳          | —                                                             | —          |
 | 12    | Polls & debate             | ⏳          | —                                                             | —          |
@@ -860,6 +860,53 @@ backups remain.
 7. `./infra/scripts/prod-down.sh` then `./infra/scripts/prod-up.sh`; data
    survives because volumes are kept.
 8. `docker exec netmekan-prod-postgres psql -U netmekan -d netmekan -c "\dt"`.
+
+## Phase 9 tasks
+
+- [x] Conversation/member/message schema, DM uniqueness, groups, public rooms
+- [x] DM policy, blocks, trust/slow-mode/flood enforcement
+- [x] REST list/create/history/send/edit/delete/read
+- [x] Socket.IO conversation rooms, chat:join/leave/typing, Redis publishing
+- [x] Markdown + sanitiser, word filters, moderation mute
+- [x] In-app DM notifications
+- [x] `/chat`, `/chat/rooms`, profile message button, seeded rooms
+- [x] Integration test for DM/message/unread/block
+- [ ] Attachments, typing UI, read receipts, message search, retention, E2E
+- [ ] Group management UI and message reports with context
+
+## Phase 9 report
+
+**What is built.** A working chat system: DMs with deterministic pair keys,
+groups, public rooms, membership, history pagination, optimistic send with
+client message IDs, edit window, soft delete, read markers and unread counts.
+DMs respect `dm_policy` and blocks in both directions. Rooms enforce minimum
+trust, slow mode and flood control. Messages are persisted before Redis/Socket.IO
+broadcast; the UI at `/chat` lists conversations, shows unread badges and sends
+messages live. Official rooms are seeded.
+
+**Deviations.** Typing events are emitted by the gateway but not shown in the UI
+yet. Group management UI and attachments are deferred. Chat message reports use
+the generic report table later. No E2E encryption by design.
+
+**Verified.** Integration test creates two users, opens a DM, sends a sanitised
+Markdown message, checks unread count, then blocks and confirms DM creation is
+refused. Manual API run created a DM, sent a message and showed the unread badge.
+
+**Lesson:** [Phase 9 — Chat and messaging](docs/learning/phase-09-chat.md).
+**ADR:** [0013 — Chat](docs/adr/0013-chat.md).
+
+### Manual test checklist (owner, ~10 min)
+
+1. Log in as two users in two browser windows.
+2. Open one profile and press “Yeni mesaj”; send a Markdown message.
+3. The other user sees the unread badge and the message without reload.
+4. Reply from the second window; both sides update.
+5. Reload; history remains.
+6. Block the other user; the existing DM becomes read-only and a new DM is
+   refused.
+7. Open `/tr/chat/rooms`, join `Sohbet`, send a message.
+8. Paste `<script>alert(1)</script>`; it renders as text, not a script.
+9. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, then `pnpm test:e2e`.
 
 ## Owner feedback
 

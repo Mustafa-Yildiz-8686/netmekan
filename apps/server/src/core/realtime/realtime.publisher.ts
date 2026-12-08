@@ -46,6 +46,14 @@ export class RealtimePublisher implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  toConversation(conversationId: string, event: string, payload: unknown): void {
+    try {
+      this.emitter?.to(`conversation:${conversationId}`).emit(event, payload);
+    } catch {
+      // Best effort.
+    }
+  }
+
   toAll(event: string, payload: unknown): void {
     try {
       this.emitter?.emit(event, payload);

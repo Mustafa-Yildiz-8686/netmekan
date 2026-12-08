@@ -272,6 +272,19 @@ export class NotificationsService {
     });
   }
 
+  async createDm(
+    userId: string,
+    actorName: string,
+    conversationId: string,
+    preview: string,
+  ): Promise<void> {
+    await this.create({
+      userId,
+      type: "dm",
+      data: { actorName, conversationId, preview },
+    });
+  }
+
   private async create(input: {
     userId: string;
     type: NotificationType;

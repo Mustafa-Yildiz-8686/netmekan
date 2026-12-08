@@ -6,6 +6,7 @@ export const NotificationTypeSchema = z.enum([
   "mention",
   "reaction",
   "follow",
+  "dm",
   "watched_thread",
   "watched_board",
   "mod",

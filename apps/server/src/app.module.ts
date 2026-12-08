@@ -9,6 +9,7 @@ import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
+import { ChatModule } from "./modules/chat/chat.module.js";
 import { ContactModule } from "./modules/contact/contact.module.js";
 import { ForumModule } from "./modules/forum/forum.module.js";
 import { MediaModule } from "./modules/media/media.module.js";
@@ -36,6 +37,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     ReputationModule,
     ModerationModule,
     AdminModule,
+    ChatModule,
   ],
 })
 export class AppModule {}

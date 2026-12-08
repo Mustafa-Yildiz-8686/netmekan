@@ -710,5 +710,25 @@
     "emptyTitle": "Nothing here yet",
     "emptyBody": "Create the first piece of content.",
     "emptyAction": "Get started"
+  },
+  "Chat": {
+    "title": "Chat",
+    "description": "Direct messages, group chats and public rooms.",
+    "conversations": "Conversations",
+    "rooms": "Rooms",
+    "newDm": "New message",
+    "noConversations": "No conversations yet.",
+    "messagePlaceholder": "Write a message…",
+    "send": "Send",
+    "empty": "Be the first to write.",
+    "typing": "typing…",
+    "join": "Join room",
+    "joined": "Joined",
+    "room": "Room",
+    "dm": "Direct",
+    "group": "Group",
+    "login": "Sign in to chat.",
+    "error": "Message could not be sent.",
+    "roomsDescription": "Public rooms."
   }
 }

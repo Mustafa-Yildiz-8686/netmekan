@@ -419,6 +419,37 @@ async function seedForum(): Promise<void> {
     ]);
     await prisma.thread.update({ where: { id: threadId }, data: { lastPostId: postId } });
   }
+
+  const officialRooms = [
+    { slug: "sohbet", title: "Sohbet", topic: "Günlük sohbet ve tanışma", category: "Sohbet" },
+    {
+      slug: "teknoloji",
+      title: "Teknoloji",
+      topic: "Yazılım, donanım ve yapay zekâ",
+      category: "Teknoloji",
+    },
+    { slug: "oyun", title: "Oyun", topic: "Oyun sohbeti ve takım arkadaşı", category: "Oyun" },
+    { slug: "ogrenci", title: "Öğrenci", topic: "Ders, sınav ve kampüs", category: "Öğrenci" },
+  ];
+  if (owner) {
+    for (const room of officialRooms) {
+      const existing = await prisma.conversation.findUnique({ where: { slug: room.slug } });
+      if (existing) continue;
+      await prisma.conversation.create({
+        data: {
+          id: randomUUID(),
+          kind: "room",
+          slug: room.slug,
+          title: room.title,
+          topic: room.topic,
+          category: room.category,
+          isPublic: true,
+          ownerId: owner.id,
+          members: { create: { userId: owner.id, role: "owner" } },
+        },
+      });
+    }
+  }
 }
 
 async function seedBadges(): Promise<void> {

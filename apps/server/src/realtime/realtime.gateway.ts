@@ -20,6 +20,8 @@ import { SessionService } from "../modules/auth/session.service.js";
 import type { RequestAuth } from "../modules/auth/auth.types.js";
 
 const THREAD_JOIN = z.object({ threadId: z.string().min(1).max(64) });
+const CHAT_JOIN = z.object({ conversationId: z.string().min(1).max(64) });
+const CHAT_TYPING = z.object({ conversationId: z.string().min(1).max(64) });
 const PRESENCE_WINDOW_MS = 120_000;
 
 interface SocketData {
@@ -152,6 +154,66 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       select: { id: true },
     });
     if (thread) await client.leave(`thread:${thread.id}`);
+  }
+
+  @SubscribeMessage("chat:join")
+  async handleChatJoin(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<{ event: string; data: unknown }> {
+    if (!this.allow(client, "chat:join", 20)) {
+      return { event: "error", data: { code: "rate_limited" } };
+    }
+    const parsed = CHAT_JOIN.safeParse(body);
+    if (!parsed.success) return { event: "error", data: { code: "invalid_payload" } };
+    const data = client.data as SocketData;
+    if (!data.auth) return { event: "error", data: { code: "unauthenticated" } };
+
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: parsed.data.conversationId },
+      select: { id: true, kind: true, isPublic: true },
+    });
+    if (!conversation) return { event: "error", data: { code: "conversation_not_found" } };
+    const member = await this.prisma.conversationMember.findUnique({
+      where: {
+        conversationId_userId: {
+          conversationId: conversation.id,
+          userId: data.auth.user.id,
+        },
+      },
+    });
+    if (!member && !(conversation.kind === "room" && conversation.isPublic)) {
+      return { event: "error", data: { code: "forbidden" } };
+    }
+    await client.join(`conversation:${conversation.id}`);
+    return { event: "chat:joined", data: { conversationId: conversation.id } };
+  }
+
+  @SubscribeMessage("chat:leave")
+  async handleChatLeave(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): Promise<void> {
+    const parsed = CHAT_JOIN.safeParse(body);
+    if (!parsed.success) return;
+    await client.leave(`conversation:${parsed.data.conversationId}`);
+  }
+
+  @SubscribeMessage("chat:typing")
+  handleChatTyping(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+  ): { event: string; data: unknown } | void {
+    const parsed = CHAT_TYPING.safeParse(body);
+    if (!parsed.success) return;
+    const data = client.data as SocketData;
+    if (!data.auth) return;
+    if (!this.allow(client, "chat:typing", 15)) return;
+    client.to(`conversation:${parsed.data.conversationId}`).emit("chat:typing", {
+      conversationId: parsed.data.conversationId,
+      userId: data.auth.user.id,
+      displayName: data.auth.user.displayName,
+    });
   }
 
   private async refreshPresence(): Promise<void> {

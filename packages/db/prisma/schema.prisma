@@ -98,8 +98,21 @@ enum NotificationType {
   follow
   watched_thread
   watched_board
+  dm
   mod
   system
+}
+
+enum ConversationKind {
+  dm
+  group
+  room
+}
+
+enum MemberRole {
+  owner
+  mod
+  member
 }
 
 enum ReportReason {
@@ -260,6 +273,9 @@ model User {
   reputationEvents  ReputationEvent[]
   badges            UserBadge[]
   wordFilters       WordFilter[]
+  conversations     ConversationMember[]
+  messages          Message[]
+  ownedConversations Conversation[] @relation("ConversationOwner")
 
   @@index([status])
   @@index([usernameNormalized])
@@ -792,6 +808,66 @@ model DailyMetric {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("daily_metrics")
+}
+
+model Conversation {
+  id              String           @id
+  kind            ConversationKind
+  title           String?
+  slug            String?          @unique
+  topic           String?
+  category        String?
+  ownerId         String?          @map("owner_id")
+  owner           User?            @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  dmKey           String?          @unique @map("dm_key")
+  isPublic        Boolean          @default(false) @map("is_public")
+  slowModeSeconds Int              @default(0) @map("slow_mode_seconds")
+  minTrustToSpeak Int              @default(0) @map("min_trust_to_speak")
+  lastMessageAt   DateTime?        @map("last_message_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  members         ConversationMember[]
+  messages        Message[]
+
+  @@index([kind, isPublic])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           MemberRole   @default(member)
+  joinedAt       DateTime     @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastReadAt     DateTime?    @map("last_read_at") @db.Timestamptz(6)
+  mutedUntil     DateTime?    @map("muted_until") @db.Timestamptz(6)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String       @id
+  publicId       String       @unique @map("public_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String       @map("author_id")
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  clientMsgId    String?      @map("client_msg_id")
+  bodyMd         String       @map("body_md") @db.Text
+  bodyHtml       String       @map("body_html") @db.Text
+  plainText      String       @map("plain_text") @db.Text
+  replyToId      String?      @map("reply_to_id")
+  replyTo        Message?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]    @relation("MessageReply")
+  editedAt       DateTime?    @map("edited_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([authorId, clientMsgId])
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }
 
 model Notification {
