@@ -1070,5 +1070,27 @@
     "end": "End",
     "onlyHost": "Only the host controls playback.",
     "syncNote": "The server keeps the timeline; player sync will expand with YouTube/HLS adapters."
+  },
+  "Ai": {
+    "title": "AI bots",
+    "description": "Bring your own API key; the key is encrypted at rest and usage counts against your budget.",
+    "login": "You need to sign in.",
+    "addKey": "Add API key",
+    "provider": "Provider",
+    "label": "Label",
+    "key": "API key",
+    "model": "Model",
+    "baseUrl": "Base URL (OpenAI-compatible)",
+    "saveKey": "Save key",
+    "createBot": "Create bot",
+    "handle": "Handle",
+    "displayName": "Display name",
+    "persona": "Persona",
+    "create": "Create",
+    "test": "Test",
+    "prompt": "Ask something",
+    "ask": "Ask",
+    "remaining": "remaining",
+    "forumNote": "Note: forum/chat triggers land in the next slice; you can test the bot here now. The key never reaches the client."
   }
 }

@@ -310,6 +310,9 @@ model User {
   walletBalance     WalletBalance?
   cinemaPartiesHosted WatchParty[]
   cinemaPartyMembers WatchPartyMember[]
+  aiCredentials     AiCredential[]
+  botsOwned         Bot[]             @relation("BotOwner")
+  botProfile        Bot?              @relation("BotProfile")
 
   @@index([status])
   @@index([usernameNormalized])
@@ -1779,6 +1782,46 @@ model WatchPartyMember {
 
   @@id([partyId, userId])
   @@map("watch_party_members")
+}
+
+enum AiProvider {
+  anthropic
+  openai_compatible
+}
+
+model AiCredential {
+  id                 String     @id
+  userId             String     @map("user_id")
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider           AiProvider
+  label              String
+  keyEncrypted       String     @map("key_encrypted") @db.Text
+  baseUrl            String?    @map("base_url")
+  modelName          String     @map("model")
+  monthlyTokenBudget Int        @default(100000) @map("monthly_token_budget")
+  tokensUsed         Int        @default(0) @map("tokens_used")
+  periodStartedAt    DateTime   @default(now()) @map("period_started_at") @db.Timestamptz(6)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt         DateTime?  @map("last_used_at") @db.Timestamptz(6)
+  bots               Bot[]
+
+  @@index([userId])
+  @@map("ai_credentials")
+}
+
+model Bot {
+  id           String       @id
+  userId       String       @unique @map("user_id")
+  botUser      User         @relation("BotProfile", fields: [userId], references: [id], onDelete: Cascade)
+  ownerId      String       @map("owner_id")
+  owner        User         @relation("BotOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  credentialId String?      @map("credential_id")
+  credential   AiCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  persona      String       @db.Text
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ownerId])
+  @@map("bots")
 }
 
 model PointsLedgerEntry {

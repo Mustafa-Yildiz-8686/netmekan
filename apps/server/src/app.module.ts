@@ -10,6 +10,7 @@ import { OutboxModule } from "./core/outbox/outbox.module.js";
 import { SecurityModule } from "./core/security/security.module.js";
 import { MailModule } from "./core/mail/mail.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
+import { AiModule } from "./modules/ai/ai.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { ChatModule } from "./modules/chat/chat.module.js";
 import { CinemaModule } from "./modules/cinema/cinema.module.js";
@@ -58,6 +59,7 @@ import { ReputationModule } from "./modules/reputation/reputation.module.js";
     EventsModule,
     MarketModule,
     CinemaModule,
+    AiModule,
   ],
 })
 export class AppModule {}

@@ -1070,5 +1070,27 @@
     "end": "Bitir",
     "onlyHost": "Kontroller yalnızca sunucuda.",
     "syncNote": "Sunucu zaman çizelgesini tutar; oynatıcı senkronizasyonu YouTube/HLS adaptörleriyle genişletilecek."
+  },
+  "Ai": {
+    "title": "AI botları",
+    "description": "Kendi API anahtarınla bot oluştur; anahtar şifreli saklanır ve kullanım kotan senin hesabından düşer.",
+    "login": "Giriş yapmalısın.",
+    "addKey": "API anahtarı ekle",
+    "provider": "Sağlayıcı",
+    "label": "Etiket",
+    "key": "API anahtarı",
+    "model": "Model",
+    "baseUrl": "Base URL (OpenAI uyumlu)",
+    "saveKey": "Anahtarı kaydet",
+    "createBot": "Bot oluştur",
+    "handle": "Kullanıcı adı",
+    "displayName": "Görünen ad",
+    "persona": "Kişilik",
+    "create": "Oluştur",
+    "test": "Dene",
+    "prompt": "Sorun",
+    "ask": "Sor",
+    "remaining": "kaldı",
+    "forumNote": "Not: forum/sohbet tetikleyicileri bir sonraki dilimde; şimdilik botu buradan test edebilirsin. Anahtar asla istemciye gönderilmez."
   }
 }

@@ -2531,6 +2531,108 @@ describe("identity flow with real Postgres and Valkey", () => {
     expect((played.json() as { state: { playing: boolean } }).state.playing).toBe(true);
   });
 
+  it("encrypts AI keys, creates bot accounts and enforces the token budget", async () => {
+    const startedAt = Date.now() - 5_000;
+    const register = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/register",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: {
+        email: "ai-owner@example.com",
+        username: "aiowner",
+        password: "ai pass 12345",
+        birthDate: "1990-01-01",
+        acceptTerms: true,
+        acknowledgePrivacy: true,
+        newsletter: false,
+        locale: "tr",
+        turnstileToken: "dev-bypass",
+        startedAt,
+      },
+    });
+    expect(register.statusCode).toBe(200);
+    const token = mail.sendVerification.mock.calls.at(-1)?.[3] as string;
+    await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/email/verify",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { token },
+    });
+    await app.get(PrismaService).user.update({
+      where: { username: "aiowner" },
+      data: { trustLevel: 2 },
+    });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      payload: { identifier: "aiowner", password: "ai pass 12345", rememberMe: false },
+    });
+    const body = login.json() as { user: { id: string }; csrfToken: string };
+    const cookies = (
+      Array.isArray(login.headers["set-cookie"])
+        ? login.headers["set-cookie"]
+        : [login.headers["set-cookie"] ?? ""]
+    ) as string[];
+    const headers = {
+      cookie: cookies.map((value) => value.split(";")[0]).join("; "),
+      origin: ORIGIN,
+      "x-csrf-token": body.csrfToken,
+      "content-type": "application/json",
+    };
+    const rawKey = "sk-ant-test-secret-key-123456";
+    const credential = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/ai/credentials",
+      headers,
+      payload: {
+        provider: "anthropic",
+        label: "Test",
+        key: rawKey,
+        modelName: "claude-sonnet-4-5",
+        monthlyTokenBudget: 1000,
+      },
+    });
+    expect(credential.statusCode).toBe(200);
+    const credentialId = (credential.json() as { id: string }).id;
+    const stored = await app
+      .get(PrismaService)
+      .aiCredential.findUniqueOrThrow({ where: { id: credentialId } });
+    expect(stored.keyEncrypted).not.toContain(rawKey);
+
+    const bot = await app.inject({
+      method: "POST",
+      url: "/api/v1/me/bots",
+      headers,
+      payload: {
+        handle: "test_bot",
+        displayName: "Test Bot",
+        persona: "Test amaçlı sabırlı bir bot.",
+        credentialId,
+      },
+    });
+    expect(bot.statusCode).toBe(200);
+    const botId = (bot.json() as { id: string }).id;
+    const botUser = await app
+      .get(PrismaService)
+      .user.findUniqueOrThrow({ where: { username: "test_bot" } });
+    expect(botUser.isBot).toBe(true);
+    expect(botUser.botOwnerId).toBe(body.user.id);
+
+    await app.get(PrismaService).aiCredential.update({
+      where: { id: credentialId },
+      data: { tokensUsed: 1000 },
+    });
+    const exhausted = await app.inject({
+      method: "POST",
+      url: `/api/v1/me/bots/${botId}/ask`,
+      headers,
+      payload: { prompt: "Merhaba" },
+    });
+    expect(exhausted.statusCode).toBe(403);
+    expect((exhausted.json() as { code: string }).code).toBe("ai.budget_exhausted");
+  });
+
   it("runs a double opt-in newsletter subscription and unsubscribe", async () => {
     const subscribe = await app.inject({
       method: "POST",

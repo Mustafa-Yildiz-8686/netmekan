@@ -58,7 +58,13 @@ export interface SafeFetchResult {
 export class SafeHttpClient {
   async fetch(
     url: string,
-    options: { timeoutMs?: number; headers?: Record<string, string>; maxBytes?: number } = {},
+    options: {
+      timeoutMs?: number;
+      headers?: Record<string, string>;
+      maxBytes?: number;
+      method?: "GET" | "POST";
+      body?: string;
+    } = {},
   ): Promise<SafeFetchResult> {
     let current = url;
     for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
@@ -66,6 +72,8 @@ export class SafeHttpClient {
       await this.assertPublicHostname(parsed.hostname);
       const response = await fetch(parsed, {
         redirect: "manual",
+        method: options.method ?? "GET",
+        ...(options.body ? { body: options.body } : {}),
         headers: {
           "user-agent": "netmekan/1.0 (+https://localhost; contact: owner@netmekan.local)",
           ...options.headers,

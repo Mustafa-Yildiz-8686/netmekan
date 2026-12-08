@@ -3,7 +3,7 @@
 > Updated by the implementing AI at every task and phase gate. The owner reads this to see where things stand.
 
 **Current mode:** Autonomous ("mostly autonomous") — set by the owner on 2026-12-02
-**Current phase:** Phase 16: AI bots, _next_
+**Current phase:** Phase 20: PWA push + Portal theme, _next_
 **Last updated:** 2026-12-02
 
 ## Phase status
@@ -26,7 +26,7 @@
 | 13    | Games (single) + points    | ✅ complete | [Lesson 13](docs/learning/phase-13-games.md)                  | autonomous |
 | 14    | Multiplayer games          | ✅ slice    | [Lesson 14](docs/learning/phase-14-multiplayer.md)            | autonomous |
 | 15    | Cinema & watch parties     | ✅ slice    | [Lesson](docs/learning/phase-cinema.md)                       | autonomous |
-| 16    | AI bots                    | ⏳          | —                                                             | —          |
+| 16    | AI bots                    | ✅ slice    | [Lesson](docs/learning/phase-ai-bots.md)                      | autonomous |
 | 17    | Marketplace & payments     | ✅ complete | [Lesson 17](docs/learning/phase-17-marketplace.md)            | autonomous |
 | 18    | Learning & student hub     | ✅ slice    | [Lesson 15](docs/learning/phase-15-learning.md)               | autonomous |
 | 19    | Events & groups            | ✅ slice    | [Lesson 16](docs/learning/phase-16-events-groups.md)          | autonomous |
@@ -1340,6 +1340,47 @@ licensed adapters are designed but not implemented.
 5. As host press play; the state changes for both.
 6. Stop the network to TMDB (there is none in this slice); the page still loads.
 7. Check the source row in the DB; only `archive_org` is enabled.
+
+## Phase 16 tasks (AI bots)
+
+- [x] Encrypted AI credentials (AES-256-GCM), no key in responses
+- [x] Anthropic + OpenAI-compatible adapters through SafeHttpClient
+- [x] Monthly token budget and reset period
+- [x] Bot user rows (`is_bot`, owner, reserved email) + persona
+- [x] `/me/ai` key/bot/test UI
+- [x] Integration test: encryption, bot flag, budget exhaustion
+- [ ] Forum/chat mention triggers and per-room permissions
+- [ ] Streaming, output moderation, owner notifications
+- [ ] Provider-reported token accounting, local model exception
+
+## Phase 16 report (AI bots)
+
+**What is built.** A bring-your-own-key AI integration: encrypted provider
+credentials, Anthropic and OpenAI-compatible adapters, monthly token budgets,
+bot accounts owned by users, and a settings page to add a key, create a bot and
+test a prompt.
+
+**Verified.** Integration test stores a key and confirms the ciphertext does not
+contain the plaintext, creates a bot and checks `is_bot`/`botOwnerId`, sets the
+budget to exhausted and confirms `403 ai.budget_exhausted` without a network
+call. 24 integration tests pass.
+
+**Deviations.** Forum/chat mention triggers are not wired yet; only the test
+endpoint exists. No streaming, moderation of model output, per-room bot
+permissions or provider-reported token counts. Local models are blocked by the
+SSRF policy.
+
+**Lesson:** [AI bots](docs/learning/phase-ai-bots.md).
+**ADR:** [0023 — Bring-your-own-key AI bots](docs/adr/0023-ai-bots.md).
+
+### Manual test checklist (owner, ~4 min)
+
+1. Open `/tr/me/ai`; add a test Anthropic/OpenAI-compatible key.
+2. Reload; the key is not shown, only provider/label/usage.
+3. Create a bot with a persona; the handle appears as an AI user.
+4. Ask a prompt; the reply and token estimate appear.
+5. Exhaust the budget in the DB; the next ask is refused with no provider call.
+6. Inspect `ai_credentials.key_encrypted`; it is JSON ciphertext, not the key.
 
 ## Owner feedback
 
